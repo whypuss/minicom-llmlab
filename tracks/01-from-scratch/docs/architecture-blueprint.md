@@ -36,20 +36,24 @@ $$\alpha_t = \sigma\!\left(\frac{\text{RMSNorm}(h_t)^\top \text{RMSNorm}(W_K e_t
 ```c
 // 嚴格 4,096 Bytes（單個 NVMe 4KiB 物理頁）對齊結構
 // 滿足 Linux O_DIRECT（緩衝位址、偏移量、長度皆為 4,096 B 整數倍）
+// 維度與塊大小完全整除：1,024 維 ÷ 32 塊 = 每塊 32 元素；adam_v 採 4-bit 塊量化（2 值/byte）
 typedef struct __attribute__((aligned(4096))) {
-    uint16_t weight_bf16[1024];   // 2,048 Bytes: 前向查表向量 (BF16)
-    int8_t   adam_m_int8[1024];   // 1,024 Bytes: 8-bit 塊量化一階動量
-    uint8_t  adam_v_uint8[960];   //   960 Bytes: 壓縮二階動量（可改 896 維滿精度）
-    float    m_scales[12];        //    48 Bytes: 反量化縮放因子
-    uint32_t step_version;        //     4 Bytes: 最後更新步數（Lazy Adam 偏差修正用）
-    uint32_t access_freq;         //     4 Bytes: 訪問計數（L1 Hot Cache 晉升決策）
-    uint64_t reserved_crc;        //     8 Bytes: 預留對齊 / 校驗和
-} EngramPage4K; // 總計精準 4,096 Bytes
+    uint16_t weight_bf16[1024];      // 2,048 Bytes: 前向查表向量 (BF16, 1,024 維)
+    int8_t   adam_m_int8[1024];      // 1,024 Bytes: 8-bit 塊量化一階動量 (1,024 維)
+    uint8_t  adam_v_uint4[512];      //   512 Bytes: 4-bit 塊量化二階動量 (1,024 維, 2 個 4-bit/byte)
+    float    m_scales[32];           //   128 Bytes: 一階動量反量化縮放因子 (32 塊 × 32 維)
+    float    v_scales[32];           //   128 Bytes: 二階動量反量化縮放因子 (32 塊 × 32 維)
+    uint32_t step_version;           //     4 Bytes: 最後更新步數（Lazy Adam 衰減 dt 用）
+    uint32_t update_count;           //     4 Bytes: 槽位累計更新次數（Adam Bias Correction 用）
+    uint32_t access_freq;            //     4 Bytes: 訪問計數（L1 Hot Cache 晉升決策）
+    uint32_t crc32;                  //     4 Bytes: 頁校驗和
+    uint8_t  reserved[240];          //   240 Bytes: 預留擴展 / 對齊補齊
+} EngramPage4K; // 2048 + 1024 + 512 + 128 + 128 + 16 + 240 = 精準 4,096 Bytes
 ```
 
    * **嚴禁 `mmap`**：必須使用 Linux `io_uring + O_DIRECT`，並預先 `fallocate` 連續空間或掛載 Raw Block Device，預留 15%–20% SSD Over-Provisioning。
 2. **大統一記憶體 Apple Silicon（Tier 2：64–128 GB Mac）**：
-   * **完全不需要碰 SSD！** 直接將 20B 2-bit（約 5.5 GB）或 4-bit/BF16 Engram 表常駐統一記憶體池，零拷貝存取、零 SSD 寫入損耗（只需確保總工作集 ≤ 75–80% 實體記憶體）。
+   * **完全不需要碰 SSD！** 訓練期將活躍 Engram 表控制在統一記憶體預算內（例如 64 GB 機型放 2B–4B BF16 槽位 + 優化器狀態，約 12–24 GB）；**推論期**再壓縮為 20B 2-bit（約 5.5 GB）全量常駐統一記憶體池，零 SSD 寫入損耗（總工作集嚴守 ≤ 75–80% 實體記憶體）。
 3. **超低階 8 GB Mac（Tier 0）**：
    * 僅將規模縮為純記憶體 **100M–200M 玩具表（< 400 MB）** 驗證演算法邏輯，**禁止對內建焊死 SSD 做 NVMe Offload**。
 
@@ -62,7 +66,9 @@ typedef struct __attribute__((aligned(4096))) {
 2. **L1 RAM 防彈盾**：
    * **Hot LRU Cache（8 GB）**：吸收 Zipf 長尾分佈下 75%–85% 的高頻 N-gram（Top-100K 超高頻槽位永久釘選）。
    * **Write-Back MemTable（16 GB）**：反向傳播時**全程零 SSD 寫入**！稀疏梯度回傳 RAM，以 DeepSeek 配方（$5\times$ 學習率、零權重衰減、Lazy Adam $\Delta t = t_{\text{now}} - t_{\text{last}}$ 偏差修正）在 RAM 就地更新。
-3. **低頻順序沖刷（Periodic Flush）**：每累積 $K = 256\text{–}512$ 步（或髒頁達 8 GB），將髒頁按 LBA 升序排列後執行一次大區塊順序寫回。
+3. **低頻沖刷（Periodic Flush）與存儲佈局避坑**：
+   * **關鍵存儲現實**：2,000 萬頁（80 GB）中散落 200 萬個髒頁（8 GB），平均每兩個髒頁間隔 ~40 KiB。**若採原地覆寫（In-place update），僅將髒頁按 LBA 排序並不會變成 1 MiB 順序寫，本質仍是 200 萬次 4KiB 隨機寫**（會觸發消費級 TLC 高 WAF 2.5–4×）。
+   * **真正取得順序寫吞吐的做法**：底層必須採 **Append-only WAL / SSTable + 記憶體頁表映射（`slot_id -> physical_page`）+ 背景低頻 Compaction**；若原型期暫用原地寫回，必須提高 Flush 間隔（如 $K = 512\text{–}1024$）並依實盤 4KiB 隨機寫 IOPS 估算停頓時間。
 4. **持續學習加速補丁（Meta TF-IDF Sparse Memory Finetuning）**：在持續注入新領域知識時，僅對「當前 Batch 高頻、背景語料低頻」的 Top-$t$ 槽位放行梯度，其餘 `stop_gradient`——免 Data Replay、遺忘率從 89% 壓至 11%，且將 NVMe 寫入量再降 80%+。
 
 ---

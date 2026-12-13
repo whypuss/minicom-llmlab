@@ -102,6 +102,6 @@ ds_pretrain = load_dataset(
     streaming=True,
 ).filter(lambda x: x.get("score", 0) >= 4)
 
-# 範例 2（方向二）：僅拉取 SmolTalk 前 5,000 筆做 M1 8 GB 清洗與 QLoRA 實驗
-ds_sft = load_dataset("HuggingFaceTB/smoltalk", "all", split="train[:5000]")
+# 範例 2（方向二）：以 streaming=True + take(5000) 抽 SmolTalk 前 5,000 筆（注意：未開串流用 split="train[:5000]" 仍會先下載整包！）
+ds_sft = load_dataset("HuggingFaceTB/smoltalk", "all", split="train", streaming=True).take(5000)
 ```

@@ -2,6 +2,21 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.3.1] - 2026-12-13
+
+### Fixed
+* **Track 2 設定與工作流閉環修復**：
+  * 統一 `mlx_m1_8gb_qlora.yaml` 與 `mlx_m1_8gb_grpo.yaml` 的 `num_layers: 8`，修復 Step 5 `resume_adapter_file` 層數衝突；分離官方 `mlx-lm`（`fine_tune_type`）與 `mlx-lm-lora`（`train_type` / `train_mode` / `grpo_loss_type`）Schema，補上 GRPO `reward_functions` 與 `gsm8k-grpo` 資料集抽樣預設。
+  * 修正 `prepare_hf_dataset.py` 的 `smoltalk2` 必填 `config`/`split` 與 `openr1-math` 驗證失敗時誤取錯解 `gens[0]` 的問題。
+  * 修正 `apple-silicon-mlx-guide.md` 對 `mlx_lm.fuse --de-quantize` 輸出為 FP16 的說明，並將 `AGENTS.md` / `datasets-registry.md` 的 `split="train[:5000]"` 改為 `streaming=True` + `.take(5000)` 避免整包下載。
+* **清洗、評測與環境腳本強化**：
+  * `filter_dataset.py` 補上 CJK 字元級重複檢測、2.5× 等效長度估算、嚴格交替角色檢查與行首代碼圍欄正則。
+  * `eval_before_after.py` 保留完整 `system` 與多輪上下文、鎖定 `temp=0.0`、新增 `--blind` 真盲測與顯式 MLX Metal Cache 清理。
+  * `setup_external_cache.sh` 修復 macOS 預設 `zsh`（含 `set -u`）下的 `source` 偵測；`preflight_check.py` 新增 `< 10 GB VRAM` 檔位、修正 48 GB Mac 邊界並加入「快取碟 + 工作目錄」雙重空間閘門。
+* **Track 1 原型、結構體與存儲預算修正**：
+  * 重構 `minimal_prototype.py`：修復 MemTable Flush 清空優化器狀態、同 Batch 重複槽位重複跑 Adam、Lazy Adam 缺 Bias Correction、`per_head_muon_update` 缺少 `split_dim=1` 與 RMS 縮放、`BlockAttnRes` 分塊記憶體與 `SharedKVAttention` p-RoPE（僅旋轉 Q/K）。
+  * 修正 `EngramPage4K` 結構體（1,024 維 + 4-bit `adam_v_uint4` + 32 塊完整 scales = 4,096 B）、NVMe Append-only Flush 說明、`benchmark_fio_phase0.sh` 4K 隨機寫壓測與 `hardware_budget_calc.py` 訓練記憶體/系統開銷模型。
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

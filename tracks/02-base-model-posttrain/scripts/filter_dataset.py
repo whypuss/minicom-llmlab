@@ -4,10 +4,12 @@ minicom-llmlab — Track 2 上游資料清洗與品質過濾腳本
 落實 Anthropic (2026.12)「源頭過濾 1–3% 垃圾/毒數據」原則，並驗證 MLX Chat JSONL 格式。
 
 功能：
-  1. 格式驗證（支援 {"messages": [{"role": ..., "content": ...}]} 或 {"prompt": ..., "completion": ...}）
+  1. 嚴格格式與對話角色序列驗證（支援 messages 與 prompt/completion）
   2. 精確去重（SHA-256 hash）
-  3. 過濾過短、超長（防止訓練期靜默截斷答案）、重複鬼打牆與常見教師拒答樣板
-  4. 自動切分 train.jsonl / valid.jsonl 並輸出詳細清洗審計報告
+  3. 雙語重複鬼打牆檢測（同時覆蓋空白分詞語言與中文/CJK 字元級重複）
+  4. CJK 加權等效長度估算，避免中文與程式碼在 max_seq_length=1024 下遭靜默截斷
+  5. 行首圍欄檢查（減少 inline ``` 字串常數誤殺）與常見教師拒答樣板過濾
+  6. 自動切分 train.jsonl / valid.jsonl 並輸出詳細清洗審計報告
 
 零第三方依賴（Python 3 標準函式庫即可執行）。
 """
@@ -31,27 +33,47 @@ REFUSAL_PATTERNS = [
     r"作为一个人工智能语言模型",
 ]
 
+CJK_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]")
+CODE_FENCE_LINE_RE = re.compile(r"(?m)^[ \t]*```")
+
 
 def extract_text(record: Dict[str, Any]) -> Optional[Tuple[str, str]]:
-    """回傳 (prompt_text, response_text)；若格式無效回傳 None。"""
+    """
+    嚴格驗證格式並回傳 (prompt_text, response_text)；若格式無效回傳 None。
+    messages 規則：
+      - 可選：僅允許第 0 則為 system
+      - 其餘必須嚴格交替 user -> assistant -> user -> assistant...
+      - 至少包含 1 則 user 與 1 則 assistant，且結尾必為 assistant
+    """
     if "messages" in record and isinstance(record["messages"], list):
         msgs = record["messages"]
-        if not msgs:
+        if len(msgs) < 2:
             return None
-        user_parts = []
-        asst_parts = []
+
+        normalized: List[Tuple[str, str]] = []
         for m in msgs:
             if not isinstance(m, dict) or "role" not in m or "content" not in m:
                 return None
+            role = str(m["role"]).strip()
             content = str(m["content"]).strip()
-            if not content:
+            if role not in ("system", "user", "assistant") or not content:
                 return None
-            if m["role"] in ("user", "system"):
-                user_parts.append(content)
-            elif m["role"] == "assistant":
-                asst_parts.append(content)
-        if not user_parts or not asst_parts:
+            normalized.append((role, content))
+
+        idx = 0
+        if normalized[0][0] == "system":
+            idx = 1
+        turns = normalized[idx:]
+        if len(turns) < 2 or len(turns) % 2 != 0:
             return None
+
+        for i, (role, _) in enumerate(turns):
+            expected = "user" if i % 2 == 0 else "assistant"
+            if role != expected:
+                return None
+
+        user_parts = [c for r, c in normalized if r in ("system", "user")]
+        asst_parts = [c for r, c in normalized if r == "assistant"]
         return "\n".join(user_parts), "\n".join(asst_parts)
 
     if "prompt" in record and "completion" in record:
@@ -63,16 +85,38 @@ def extract_text(record: Dict[str, Any]) -> Optional[Tuple[str, str]]:
     return None
 
 
-def has_excessive_repetition(text: str, ngram: int = 8, max_repeat: int = 4) -> bool:
+def estimate_effective_chars(text: str) -> int:
+    """
+    以英文為基準的等效字元數估算：
+    中文/日韓字元每字約佔 0.7–1.0 token（約等同英文 2.5 個字元的 token 密度），
+    避免純用 len(text) 導致中文樣本在 max_seq_length=1024 時遭到靜默截斷。
+    """
+    cjk_count = len(CJK_RE.findall(text))
+    non_cjk = len(text) - cjk_count
+    return non_cjk + int(cjk_count * 2.5)
+
+
+def has_excessive_repetition(text: str, word_ngram: int = 8, char_ngram: int = 16, max_repeat: int = 4) -> bool:
+    # 1. 空白分詞 N-gram 檢查（適用英文與程式碼）
     tokens = text.split()
-    if len(tokens) < ngram * 2:
-        return False
-    counts = Counter(tuple(tokens[i : i + ngram]) for i in range(len(tokens) - ngram + 1))
-    return counts.most_common(1)[0][1] >= max_repeat
+    if len(tokens) >= word_ngram * 2:
+        counts = Counter(tuple(tokens[i : i + word_ngram]) for i in range(len(tokens) - word_ngram + 1))
+        if counts.most_common(1)[0][1] >= max_repeat:
+            return True
+
+    # 2. 字元級 N-gram 檢查（修復中文/無空白語句漏檢問題）
+    compact = re.sub(r"\s+", "", text)
+    if len(compact) >= char_ngram * max_repeat:
+        char_counts = Counter(compact[i : i + char_ngram] for i in range(0, len(compact) - char_ngram + 1, 2))
+        if char_counts and char_counts.most_common(1)[0][1] >= max_repeat:
+            return True
+
+    return False
 
 
 def has_unclosed_code_fence(text: str) -> bool:
-    return text.count("```") % 2 != 0
+    """只計算位於行首的 Markdown 代碼圍欄，避免程式碼字串常數中的 inline ``` 造成誤殺。"""
+    return len(CODE_FENCE_LINE_RE.findall(text)) % 2 != 0
 
 
 def is_refusal(text: str) -> bool:
@@ -93,7 +137,7 @@ def filter_jsonl(
     cleaned: List[Dict[str, Any]] = []
 
     with input_path.open("r", encoding="utf-8") as f:
-        for line_no, raw_line in enumerate(f, start=1):
+        for raw_line in f:
             raw_line = raw_line.strip()
             if not raw_line:
                 continue
@@ -110,12 +154,12 @@ def filter_jsonl(
                 continue
 
             prompt_text, resp_text = extracted
-            total_chars = len(prompt_text) + len(resp_text)
+            eff_chars = estimate_effective_chars(prompt_text) + estimate_effective_chars(resp_text)
 
             if len(resp_text) < min_response_chars:
                 stats["drop_too_short"] += 1
                 continue
-            if total_chars > max_total_chars:
+            if eff_chars > max_total_chars:
                 stats["drop_too_long"] += 1
                 continue
             if is_refusal(resp_text):
@@ -180,7 +224,7 @@ def main() -> None:
         "--max-total-chars",
         type=int,
         default=3200,
-        help="單筆最大字元數，配合 max_seq_length=1024 防止答案遭截斷（預設 3200）",
+        help="單筆最大等效字元數（CJK 字元按 2.5× 折算，配合 max_seq_length=1024 防止截斷，預設 3200）",
     )
     parser.add_argument("--val-ratio", type=float, default=0.05, help="驗證集比例（預設 0.05）")
     parser.add_argument("--seed", type=int, default=42, help="隨機種子")

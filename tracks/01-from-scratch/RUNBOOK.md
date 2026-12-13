@@ -1,6 +1,6 @@
 # 方向一操作 Runbook：從頭訓練與省算力架構實驗（零歧義逐步手冊）
 
-> **適用對象**：人類操作者與所有 AI Agent（含低階／小參數模型）。
+> **重要說明**：`tracks/01-from-scratch/configs/tier*.yaml` 為**架構規格藍圖檔**（供對照維度與預算），本倉庫不內建完整 1.5B NVMe 訓練引擎；支線 A 請將參數手動套入外部克隆的 `autoresearch_mlx_mkw` / `autoresearch-mlx`，支線 B 請先過 Phase 0–1 驗證再自行組裝訓練迴圈。
 > **操作紀律**：嚴格按 **Step 0 → 選擇唯一匹配硬體的支線（A 或 B）** 順序執行；每一步未通過 **Gate** 禁止往下走。
 
 ---
@@ -92,8 +92,8 @@ python3 tracks/01-from-scratch/src/minimal_prototype.py
 4. **Experiment D（選配）**：將 Baseline B 最後 10% 預算改為 GLM-5.4 Loop Continued Training。
 * **Gate**：Experiment C 的驗證 Loss 顯著低於 Baseline B，且 GPU 利用率 ≥ 75%、無 Lazy Adam Loss 震盪。
 
-### Step B4（Phase 3）：1.5B + 20B 正式擴容
-按 [tier1_linux_12gb_engram.yaml](configs/tier1_linux_12gb_engram.yaml) 與 [architecture-blueprint.md](docs/architecture-blueprint.md) 啟動正式訓練；完成後在 `experiments/` 歸檔。
+### Step B4（Phase 3）：1.5B + 20B 正式擴容（需先完成 Phase 1–2 引擎實作）
+依據 [tier1_linux_12gb_engram.yaml](configs/tier1_linux_12gb_engram.yaml) 的規格藍圖與 [architecture-blueprint.md](docs/architecture-blueprint.md)（注意：該 YAML 為架構規格檔，非開箱即用 CLI 參數檔，須搭配 Phase 1 建立的 `io_uring` + Append-only Flush 引擎）啟動正式訓練；完成後在 `experiments/` 歸檔。
 
 ---
 

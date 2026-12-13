@@ -126,12 +126,12 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml",
                 "allow_nvme_engram": False,
             }
-        if ram_gb <= 40.0:
+        if ram_gb <= 52.0:
             return {
-                "tier": "TIER_1B_APPLE_16_32GB",
+                "tier": "TIER_1B_APPLE_16_48GB",
                 "safe_memory_gb": round(ram_gb * 0.75, 1),
                 "recommended_framework": "mlx (native)",
-                "track1_max_params": "160M (16GB) - 400M (32GB)",
+                "track1_max_params": "160M (16GB) - 400M (32GB) - 600M (48GB)",
                 "track1_config": "tracks/01-from-scratch/configs/tier0_m1_8gb_toy.yaml (scale d_model/layers up)",
                 "track2_max_params": "3B-14B (4-bit QLoRA / GRPO / QAT)",
                 "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml (raise seq/batch)",
@@ -149,6 +149,17 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
         }
 
     if system == "Linux" and vram_gb is not None:
+        if vram_gb < 10.0:
+            return {
+                "tier": "TIER_0_LINUX_LOW_VRAM",
+                "safe_memory_gb": round(vram_gb * 0.85, 1),
+                "recommended_framework": "pytorch_cuda + unsloth/trl (4-bit QLoRA)",
+                "track1_max_params": "50M-300M toy backbone (VRAM < 10GB, do NOT force 1.5B)",
+                "track1_config": "Scale down from tier1_linux_12gb_engram.yaml",
+                "track2_max_params": "1.5B-3B (4-bit QLoRA; 7B requires tight seq_len <= 512)",
+                "track2_config": "Use Unsloth / Hugging Face TRL 4-bit QLoRA (batch_size=1, grad_checkpoint=True)",
+                "allow_nvme_engram": False,
+            }
         if vram_gb <= 16.0:
             return {
                 "tier": "TIER_1A_LINUX_12GB_GPU",
@@ -211,12 +222,13 @@ def main() -> None:
         "datasets_installed": check_python_module("datasets"),
     }
 
-    # Disk gate: require >= 15 GB free on target cache disk
-    disk_status = "PASS" if hf_disk_free_gb >= 15.0 else "BLOCKED"
+    # Dual disk gate:
+    # 1) Cache disk (HF_HOME or default) must have >= 15 GB for weights/datasets
+    # 2) Working directory disk (internal SSD) must have >= 5 GB for .venv, ./data, ./adapters
     block_reasons: List[str] = []
     fix_commands: List[str] = []
 
-    if disk_status == "BLOCKED":
+    if hf_disk_free_gb < 15.0:
         block_reasons.append(
             f"目前快取磁碟剩餘空間僅 {hf_disk_free_gb:.2f} GB（安全門檻 >= 15 GB），下載模型會爆盤。"
         )
@@ -231,6 +243,16 @@ def main() -> None:
             )
         else:
             fix_commands.append("請先清理至少 15–20 GB 內建空間，或接上外接 SSD 並執行 setup_external_cache.sh")
+
+    if free_disk_gb < 5.0:
+        block_reasons.append(
+            f"目前工作目錄所在磁碟剩餘空間僅 {free_disk_gb:.2f} GB（安全門檻 >= 5 GB），建立 .venv / ./data / ./adapters 仍有爆盤風險。"
+        )
+        fix_commands.append(
+            "請清理至少 5 GB 本機空間，或將專案目錄與 --adapter-path / --output 移至外接碟（$MINICOM_OUTPUT_DIR）。"
+        )
+
+    disk_status = "PASS" if not block_reasons else "BLOCKED"
 
     result = {
         "system": system,

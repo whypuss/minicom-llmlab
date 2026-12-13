@@ -13,7 +13,7 @@
    * **16 GB Mac**：壓在 **≤ 12 GB**；**64 GB Mac**：壓在 **≤ 48 GB**。
    * 一旦觸發 macOS Memory Compressor / Swap，Page Fault 會呈指數暴增導致速度雪崩，並加速磨損焊死 SSD。
 3. **內建硬碟剩餘 < 15 GB 時，強制將模型與資料快取導向外接碟**：
-   * 使用 `scripts/setup_external_cache.sh` 設定 `HF_HOME` 與 `MLX_CACHE_DIR`，切勿讓內建磁碟爆滿。
+   * 使用 `scripts/setup_external_cache.sh` 設定 `HF_HOME` / `HF_DATASETS_CACHE` / `UV_CACHE_DIR`，切勿讓內建磁碟爆滿（`mlx-lm` 下載權重同樣走 `HF_HOME`）。
 4. **無風扇機型（MacBook Air）注意熱管理**：
    * Air 連續滿載超過 10 分鐘會降頻；將訓練拆成多個 Checkpoint（如每 200 steps 存檔一次），避免一次連跑 12 小時過熱中斷。
 5. **M1–M4 vs. M5 與多機 RDMA 分界**：
@@ -42,7 +42,7 @@ uv venv .venv-mlx --python 3.12
 source .venv-mlx/bin/activate
 
 # 3. 安裝原生 MLX 後訓練工具（二選一或並裝）
-uv pip install mlx mlx-lm mlx-lm-lora
+uv pip install mlx "mlx-lm[train]" mlx-lm-lora
 # 或：uv pip install mlx-tune
 ```
 
@@ -53,7 +53,7 @@ uv pip install mlx mlx-lm mlx-lm-lora
 ### 1. 4-bit QLoRA SFT（使用預設安全設定檔）
 ```bash
 # 先確認訓練資料已由 scripts/filter_dataset.py 清洗並切分為 train.jsonl / valid.jsonl
-mlx_lm_lora.train \
+mlx_lm.lora \
   --config tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml
 ```
 
@@ -65,17 +65,25 @@ mlx_lm_lora.train \
 
 ### 3. 合併 LoRA 權重與測試推論
 ```bash
-# 將訓練好的 adapter 融合回 4-bit MLX 模型
+# 方案 A（8 GB Mac 最推薦）：直接「4-bit 基座 + Adapter 動態掛載」，零額外磁碟與記憶體開銷
+mlx_lm.generate \
+  --model mlx-community/Qwen2.5-1.5B-Instruct-4bit \
+  --adapter-path ./adapters/m1_qlora_run1 \
+  --prompt "請用簡潔的 Python 寫出二分搜尋並附上邊界測試。"
+
+# 方案 B（需要單檔匯出時）：先 --de-quantize 融合為 FP16/BF16（避免小 LoRA 被 4-bit 重鑄捨入吃掉），
+# 再視需求重新量化回 4-bit（注意：--de-quantize 產出的是 16-bit 模型，1.5B 約佔 ~3 GB）
 mlx_lm.fuse \
   --model mlx-community/Qwen2.5-1.5B-Instruct-4bit \
   --adapter-path ./adapters/m1_qlora_run1 \
-  --save-path ./outputs/my-small-model-4bit \
+  --save-path ./outputs/my-small-model-fp16 \
   --de-quantize
 
-# 立即對話測試
-mlx_lm.generate \
-  --model ./outputs/my-small-model-4bit \
-  --prompt "請用簡潔的 Python 寫出二分搜尋並附上邊界測試。"
+# （選配）將融合後的 FP16 模型重新量化為 4-bit MLX 模型
+mlx_lm.convert \
+  --hf-path ./outputs/my-small-model-fp16 \
+  --mlx-path ./outputs/my-small-model-4bit \
+  -q --q-bits 4
 ```
 
-> **提示**：8 GB Mac 執行 `--de-quantize` 融合 3B 以上模型時記憶體可能吃緊，建議對 1.5B 以下做本地融合，或直接保持「基座 + Adapter 動態掛載」推論（`mlx_lm.generate --model <base> --adapter-path <adapter>`）即可零額外記憶體開銷！
+> **提示**：8 GB Mac 執行 `--de-quantize` 融合 3B 以上模型時記憶體與磁碟可能吃緊，日常使用直接走**方案 A（動態掛載 Adapter）**最省資源且無二次量化精度損失。

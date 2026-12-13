@@ -99,7 +99,7 @@ PRESETS: Dict[str, Scenario] = {
         memtable_flush_gb=8.0,
     ),
     "mac-64gb-unified": Scenario(
-        name="Tier 2: Mac 64GB (M4 Max / M5) — 0.8B 骨幹 + 20B 2-bit 常駐統一記憶體",
+        name="Tier 2: Mac 64GB (M4 Max / M5) — 0.8B 骨幹 + 4B 活躍 Engram 常駐統一記憶體",
         mode="pretrain_full",
         params_b=0.8,
         total_tokens_b=5.0,
@@ -108,7 +108,7 @@ PRESETS: Dict[str, Scenario] = {
         vram_or_unified_gb=64.0,
         is_unified_memory=True,
         sustained_tflops=18.0,
-        engram_params_b=20.0,
+        engram_params_b=4.0,
     ),
 }
 
@@ -132,18 +132,20 @@ def evaluate(sc: Scenario) -> None:
 
     # 1. Active memory estimate (GB)
     if sc.mode == "qlora_4bit":
-        # 4-bit base (~0.55 B/param) + LoRA + 8-bit Adam + activations (~1.5-2.5 GB)
+        # 4-bit base (~0.55 B/param) + LoRA + 8-bit Adam + activations (~1.8 GB)
         active_mem_gb = sc.params_b * 0.65 + 1.8
     elif sc.mode == "dense_nvme_offload":
         active_mem_gb = min(sc.vram_or_unified_gb * 0.88, 10.5)
     else:
-        # BF16 weights (2B) + BF16 grads (2B) + optimizer (Muon ~2B vs AdamW FP32 ~8B)
+        # BF16 weights (2B) + BF16 grads (2B) + optimizer (Muon BF16 ~2B vs AdamW FP32 ~8B)
+        # 註：若骨幹啟用 FP32 Master Weights 需再加 4B/param；純 BF16 訓練須搭配 Stochastic Rounding
         bytes_per_param = 6.0 if sc.optimizer == "muon" else 12.0
-        # Add activations estimate (~1.2 GB per 1B params with grad checkpointing)
-        active_mem_gb = sc.params_b * bytes_per_param + max(0.4, sc.params_b * 1.2)
+        # 估算激活 + 詞表輸出 Logits（以 ~1.2 GB/B 參數 + micro_batch_tokens 線性項保守估算）
+        logits_and_act_gb = max(0.5, sc.params_b * 1.2 + (sc.micro_batch_tokens / 4096.0) * 1.0)
+        active_mem_gb = sc.params_b * bytes_per_param + logits_and_act_gb
         if sc.is_unified_memory and sc.engram_params_b > 0:
-            # 2-bit quantized / compact unified memory Engram
-            active_mem_gb += sc.engram_params_b * 0.30
+            # 訓練期統一記憶體 Engram 須存可更新 BF16 權重 + 8-bit/4-bit 優化器狀態（~3.8 B/param，非推論 2-bit）
+            active_mem_gb += sc.engram_params_b * 3.8
 
     safe_limit = sc.vram_or_unified_gb * (0.75 if sc.is_unified_memory else 0.92)
     mem_status = "PASS" if active_mem_gb <= safe_limit else "FAIL (超載 / 觸發 OOM 或 Swap 雪崩)"
@@ -176,14 +178,18 @@ def evaluate(sc: Scenario) -> None:
         t_io_s = nvme_misses / sc.nvme_iops_4k
         io_overlap_ok = t_io_s < t_compute_s * 0.5
         amortized_write_gb_per_step = sc.memtable_flush_gb / sc.flush_every_steps
-        total_tbw = (total_steps * amortized_write_gb_per_step / 1024.0) * 1.2
+        # Append-only SSTable/WAL 採保守 WAF=1.5x（若採原地 4K 覆寫 WAF 會達 2.5-4x）
+        total_tbw = (total_steps * amortized_write_gb_per_step / 1024.0) * 1.5
 
     if sc.mode == "dense_nvme_offload":
         step_time_s = t_compute_s + t_io_s
     elif sc.mode == "engram_nvme":
-        step_time_s = max(t_compute_s, t_io_s)
+        # 計入 PCIe 傳輸、CPU Lazy Adam 與分攤後的 MemTable Flush 停頓（保守 +12% 系統開銷）
+        flush_amortized_s = (sc.memtable_flush_gb / sc.nvme_sustained_gbps) / sc.flush_every_steps
+        step_time_s = max(t_compute_s, t_io_s) * 1.12 + flush_amortized_s
     else:
-        step_time_s = t_compute_s
+        # 計入 Kernel Launch、梯度同步與端側熱管理等真實框架開銷（保守 +15%）
+        step_time_s = t_compute_s * 1.15
 
     gpu_util = (t_compute_s / step_time_s) * 100.0 if step_time_s > 0 else 0.0
     total_time_s = total_steps * step_time_s

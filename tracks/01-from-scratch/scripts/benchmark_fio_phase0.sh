@@ -28,7 +28,7 @@ echo "隨機讀時長: ${RUNTIME_SEC}s"
 echo "驗收門檻 : 4K 隨機讀 > 120K IOPS, P99 延遲 < 300us"
 echo "================================================================="
 
-echo "[1/2] 執行 4KiB 隨機讀壓測 (io_uring + O_DIRECT, QD=64)..."
+echo "[1/3] 執行 4KiB 隨機讀壓測 (io_uring + O_DIRECT, QD=64)..."
 fio \
   --name=engram_randread_4k \
   --filename="$TARGET_FILE" \
@@ -45,7 +45,7 @@ fio \
   --group_reporting
 
 echo ""
-echo "[2/2] 執行 8 GB 順序寫入壓測（驗證 MemTable Flush 緩外寫速）..."
+echo "[2/3] 執行 8 GB 順序寫入壓測（驗證 Append-only WAL/SSTable Flush 緩外寫速）..."
 fio \
   --name=engram_seqwrite_flush \
   --filename="${TARGET_FILE}.flush" \
@@ -56,6 +56,23 @@ fio \
   --rw=write \
   --iodepth=16 \
   --numjobs=1 \
+  --group_reporting
+
+echo ""
+echo "[3/3] 執行 4KiB 隨機寫入壓測（60s，驗證若採原地覆寫寫回時的真實隨機寫 IOPS 與延遲）..."
+fio \
+  --name=engram_randwrite_4k \
+  --filename="${TARGET_FILE}.flush" \
+  --size=8G \
+  --ioengine=io_uring \
+  --direct=1 \
+  --bs=4k \
+  --rw=randwrite \
+  --iodepth=32 \
+  --numjobs=1 \
+  --time_based \
+  --runtime=60 \
+  --lat_percentiles=1 \
   --group_reporting
 
 rm -f "${TARGET_FILE}.flush"

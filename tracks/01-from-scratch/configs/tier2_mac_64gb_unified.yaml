@@ -18,8 +18,9 @@ model:
 engram:
   enabled: true
   storage_mode: unified_memory_zero_copy
-  quant_bits_inference: 2       # 20B 2-bit 僅佔 ~5.5 GB，可全量常駐統一記憶體
-  training_ram_budget_gb: 12
+  active_training_params_b: 4   # 訓練期常駐活躍表（BF16 + 優化器約 ~15 GB，非 2-bit 推論壓縮）
+  quant_bits_inference: 2       # 僅限推論期：20B 2-bit 約佔 ~5.5 GB，可全量常駐統一記憶體
+  training_ram_budget_gb: 16
 
 training:
   framework: mlx

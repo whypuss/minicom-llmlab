@@ -1,12 +1,14 @@
-# M1 8 GB MacBook Air 輕量可驗證獎勵 GRPO / Dr.GRPO 設定檔（mlx-lm-lora）
+# M1 8 GB MacBook Air 輕量可驗證獎勵 GRPO / Dr.GRPO 設定檔（專用於 mlx-lm-lora：`mlx_lm_lora.train`）
 # 建議：先完成冷啟動 SFT 再跑此階段，並優先使用 0.5B–1.5B 4-bit 基座
+# 產出資料集指令：python3 tracks/02-base-model-posttrain/scripts/prepare_hf_dataset.py --preset gsm8k-grpo --limit 1000 --output ./data/verifiable_rl/train.jsonl
 
 model: "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
 train: true
 train_type: "lora"
-train_mode: "grpo"                                # 可選: grpo | dr_grpo（無需獨立 Critic 模型）
+train_mode: "grpo"                                # mlx-lm-lora 訓練模式（grpo）
+grpo_loss_type: "dr_grpo"                         # GRPO 損失變體：grpo | bnpo | dr_grpo（無需獨立 Critic 模型）
 
-data: "./data/verifiable_rl"                      # 需含 prompt 與可驗證答案欄位
+data: "./data/verifiable_rl"                      # 需含 train.jsonl（prompt + answer 欄位）
 resume_adapter_file: "./adapters/m1_qlora_run1/adapters.safetensors"
 
 # 8 GB 統一記憶體極限省記憶體配置
@@ -14,14 +16,18 @@ batch_size: 1
 group_size: 4                                     # 8 GB 壓在 4（16-32 GB 可調至 8）
 max_prompt_length: 384
 max_completion_length: 384                        # 限制生成長度防止小模型過度思考拖爆記憶體
+temperature: 0.8
 grad_checkpoint: true
 
+# 必須與 Step 4 SFT (mlx_m1_8gb_qlora.yaml) 的 num_layers / rank 完全一致，否則 resume 會報 shape/key mismatch
 num_layers: 8
 lora_parameters:
   rank: 8
-  alpha: 16
   dropout: 0.0
   scale: 2.0
+
+# 獎勵函數（依已安裝 mlx-lm-lora 版本的內建名稱調整，或改用 --reward-functions-file 指定自訂腳本）
+reward_functions: "r1_accuracy_reward_func,r1_int_reward_func"
 
 beta: 0.04                                        # KL 懲罰係數，防策略崩潰
 learning_rate: 2.0e-5                             # RL 學習率務必遠低於 SFT

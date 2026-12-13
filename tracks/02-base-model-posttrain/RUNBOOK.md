@@ -29,7 +29,7 @@ python3 scripts/preflight_check.py
 ```bash
 uv venv .venv-mlx --python 3.12
 source .venv-mlx/bin/activate
-uv pip install mlx mlx-lm mlx-lm-lora datasets
+uv pip install mlx "mlx-lm[train]" mlx-lm-lora datasets
 ```
 
 **驗收指令**：
@@ -106,11 +106,11 @@ mlx_lm.lora \
 * **Gate（通過條件）**：20 步跑完無 `NaN`、無 OOM 崩潰，且終端機印出 `Peak memory` **≤ 該檔位安全上限**（8 GB Mac 必須 **≤ 5.8 GB**）。
 
 ### 4B. 煙霧測試通過後，啟動正式訓練
-* **Tier 0（M1/M2 8 GB Mac）**：使用預設安全設定檔 [mlx_m1_8gb_qlora.yaml](configs/mlx_m1_8gb_qlora.yaml)
+* **Tier 0（M1/M2 8 GB Mac）**：使用預設安全設定檔 [mlx_m1_8gb_qlora.yaml](configs/mlx_m1_8gb_qlora.yaml)（官方 `mlx-lm` Schema，`num_layers: 8` 與 Step 5 GRPO 對齊）
   ```bash
   mlx_lm.lora --config tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml
-  # 若要使用 DPO / ORPO / GRPO / QAT 等進階模式，改呼叫 mlx-lm-lora：
-  # mlx_lm_lora.train --config tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml
+  # 若新版 mlx-lm 提示子命令變更，改用：
+  # python3 -m mlx_lm lora --config tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml
   ```
 * **Tier 1B / Tier 2（16–64 GB Mac）**：複製上述 YAML，可將基座升級為 3B–14B 4-bit、`max_seq_length` 調至 `2048`、`num_layers` 設為 `-1`（全層）。
 
@@ -121,7 +121,7 @@ mlx_lm.lora \
 ### Step 4 故障自動降檔表（低階模型嚴格照表處理）
 | 錯誤現象 | 立刻執行的降檔動作 |
 | :--- | :--- |
-| **OOM / Metal 記憶體不足 / Peak memory > 6.0 GB (8 GB Mac)** | 依序調整 YAML：① `max_seq_length: 1024 → 512`；② `num_layers: 12 → 8`；③ `rank: 8 → 4`；④ 仍爆則將基座換為 `mlx-community/Qwen2.5-0.5B-Instruct-4bit` |
+| **OOM / Metal 記憶體不足 / Peak memory > 6.0 GB (8 GB Mac)** | 依序調整 YAML：① `max_seq_length: 1024 → 512`；② `num_layers: 8 → 4`（若後續要跑 GRPO 須同步改 GRPO YAML）；③ `rank: 8 → 4`；④ 仍爆則將基座換為 `mlx-community/Qwen2.5-0.5B-Instruct-4bit` |
 | **Train / Val Loss 出現 `NaN` 或劇烈震盪** | 將 `learning_rate` 減半（`1.0e-4 → 5.0e-5`），並確認 Step 3 已濾除空樣本 |
 | **MacBook Air 機身過熱明顯掉速** | 中斷前不需重訓（每 200 步已自動存檔），冷卻後加 `--resume-adapter-file ./adapters/m1_qlora_run1/adapters.safetensors` 接續跑 |
 | **找不到 `mlx_lm.lora` 指令** | 確認已執行 `source .venv-mlx/bin/activate`，或改用 `python3 -m mlx_lm lora ...` |
@@ -131,11 +131,16 @@ mlx_lm.lora \
 ## Step 5（選配升級）：OPD 糾錯蒸餾或可驗證 GRPO
 
 僅在 Step 4 成品已能穩定依格式回覆後才執行：
-* **可驗證數學/代碼強化（GRPO）**：使用 [mlx_m1_8gb_grpo.yaml](configs/mlx_m1_8gb_grpo.yaml)，確保 `group_size: 4`、`max_completion_length: 384`：
+* **可驗證數學/代碼強化（GRPO / Dr.GRPO）**：先產生可驗證 RL 資料集 `./data/verifiable_rl`，再執行 [mlx_m1_8gb_grpo.yaml](configs/mlx_m1_8gb_grpo.yaml)（確保 `num_layers: 8` 與 Step 4 一致）：
   ```bash
+  python3 tracks/02-base-model-posttrain/scripts/prepare_hf_dataset.py \
+    --preset gsm8k-grpo \
+    --limit 1000 \
+    --output ./data/verifiable_rl/train.jsonl
+
   mlx_lm_lora.train --config tracks/02-base-model-posttrain/configs/mlx_m1_8gb_grpo.yaml
   ```
-* **OPD（Iterative DPO）**：用 Step 4 模型對 1,000 道新題生成回覆 → 沙盒或強教師挑出答錯樣本並給修正版 → 組裝 `(prompt, chosen, rejected)` JSONL → 將 YAML 的 `train_mode` 改為 `"dpo"` 跑一輪。
+* **OPD（Iterative DPO）**：用 Step 4 模型對 1,000 道新題生成回覆 → 沙盒或強教師挑出答錯樣本並給修正版 → 組裝 `(prompt, chosen, rejected)` JSONL → 另建一份 `mlx-lm-lora` 設定檔（設 `train_type: "lora"`、`train_mode: "dpo"`）跑一輪。
 
 ---
 
