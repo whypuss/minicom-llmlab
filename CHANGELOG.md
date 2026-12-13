@@ -2,6 +2,15 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.3.0] - 2026-12-13
+
+### Added
+* 全面強化**低階模型／AI Agent 可直接操作性**：
+  * 新增根目錄 [`AGENTS.md`](AGENTS.md)：精簡高信噪比執行契約、強制 Step 0 體檢閘門、單一路由表與六條硬性安全護欄。
+  * 新增 [`scripts/preflight_check.py`](scripts/preflight_check.py)：零依賴自動偵測 OS、晶片、RAM/VRAM、剩餘磁碟、外接磁碟與工具鏈，自動分類 Tier 並輸出機器可讀 `--json` 與精確修復指令。
+  * 新增 [`tracks/01-from-scratch/RUNBOOK.md`](tracks/01-from-scratch/RUNBOOK.md) 與 [`tracks/02-base-model-posttrain/RUNBOOK.md`](tracks/02-base-model-posttrain/RUNBOOK.md)：零歧義 `Step 0 → Step N` 逐步操作手冊，每步附明確通過判準（Gate）與 OOM / Swap / NaN / 爆盤故障自動降檔表。
+  * 新增 Track 2 膠水腳本：[`prepare_hf_dataset.py`](tracks/02-base-model-posttrain/scripts/prepare_hf_dataset.py)（`streaming=True` 安全抽樣並轉標準 MLX Chat JSONL）與 [`eval_before_after.py`](tracks/02-base-model-posttrain/scripts/eval_before_after.py)（訓練前後並排對照評測報告生成器）。
+
 ## [0.2.1] - 2026-12-13
 
 ### Added

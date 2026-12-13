@@ -27,9 +27,10 @@ outputs/
 checkpoints/
 models/
 
-# Datasets & caches
+# Datasets, caches & external cloned benchmarks
 data/
 datasets/
+external_labs/
 *.jsonl
 *.parquet
 *.arrow

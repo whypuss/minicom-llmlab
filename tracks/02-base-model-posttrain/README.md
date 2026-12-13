@@ -25,6 +25,8 @@
 
 ## 三、本目錄檔案索引
 
+* **一步步操作手冊（低階模型／新手直接從這裡開始）**：
+  * [`RUNBOOK.md`](RUNBOOK.md) — Step 0 體檢 → 抽樣 → 清洗 → 20 步煙霧測試 → QLoRA/GRPO → 前後評測零歧義手冊（含 OOM/NaN 自動降檔表）
 * **實戰文件與資源**：
   * [`docs/opd-and-data-pipeline.md`](docs/opd-and-data-pipeline.md) — Anthropic 資料清洗規則 + Meta/GLM OPD 線上蒸餾 + 可驗證 RL（GRPO）管線
   * [`docs/apple-silicon-mlx-guide.md`](docs/apple-silicon-mlx-guide.md) — Apple Silicon 原生 MLX 安裝、避坑、`mlx-lm-lora` / `mlx-tune` 命令模板與 TB5 RDMA 說明

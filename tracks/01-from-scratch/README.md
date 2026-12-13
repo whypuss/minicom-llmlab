@@ -44,6 +44,8 @@
 
 ## 三、本目錄檔案索引
 
+* **一步步操作手冊（低階模型／新手直接從這裡開始）**：
+  * [`RUNBOOK.md`](RUNBOOK.md) — Step 0 體檢 → Apple Silicon MLX / Linux NVMe 零歧義逐步指令、驗收 Gate 與故障降檔表
 * **深度文件與資源**：
   * [`docs/architecture-blueprint.md`](docs/architecture-blueprint.md) — `Hybrid-Mem-SLM` + Kimi/GLM/Meta/ANE 完整架構與 `EngramPage4K` C 結構體規格
   * [`docs/validation-sop.md`](docs/validation-sop.md) — Phase 0（裸盤壓測）到 Phase 3（擴容）與 Mac 5 分鐘快速驗證 SOP

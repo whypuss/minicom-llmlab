@@ -38,9 +38,12 @@
 
 ```text
 minicom-llmlab/
+├── AGENTS.md                              # 【AI Agent / 低階模型唯一入口】強制體檢、路由與硬性安全護欄
 ├── README.md                              # 總覽與兩大主線導航
 ├── CHANGELOG.md                           # 持續更新日誌
 ├── CONTRIBUTING.md                        # 如何持續維護與新增論文/實驗的 SOP
+├── scripts/
+│   └── preflight_check.py                 # Step 0 自動硬體分級與磁碟安全閘門體檢腳本
 ├── docs/
 │   ├── hardware-audit-and-tiers.md        # 硬體第一性原理審計（VRAM/統一記憶體/NVMe/M1-M5/ANE）
 │   ├── papers-and-repos-registry.md       # 2025–2026 前沿論文與開源項目總表（含 Hugging Face 優化手冊）
@@ -48,6 +51,7 @@ minicom-llmlab/
 │   └── decision-matrix.md                 # 全技術 ROI 排序與「該不該用」紅線表
 ├── tracks/
 │   ├── 01-from-scratch/                   # 【方向一】從頭預訓練 & 架構實驗室
+│   │   ├── RUNBOOK.md                     # 【零歧義逐步操作手冊】每步含指令、Gate 與故障降檔表
 │   │   ├── README.md                      # 從頭訓練路線圖與分級指南
 │   │   ├── docs/
 │   │   │   ├── architecture-blueprint.md  # Hybrid-Mem-SLM + Kimi/GLM/Meta/ANE 架構整合藍圖
@@ -59,6 +63,7 @@ minicom-llmlab/
 │   │   └── src/
 │   │       └── minimal_prototype.py       # 輕量參考原型（Block AttnRes + K=V + Per-Head Muon + Toy Engram）
 │   └── 02-base-model-posttrain/           # 【方向二】基於開源基座的實用後訓練
+│       ├── RUNBOOK.md                     # 【零歧義逐步操作手冊】Step 0 -> Step 6 含 Gate 與 OOM 降檔表
 │       ├── README.md                      # 基座後訓練全流程手冊（8 GB Mac 即可出成品）
 │       ├── docs/
 │       │   ├── opd-and-data-pipeline.md   # Anthropic 洗資料原則 + Meta/GLM OPD 線上蒸餾 + GRPO
@@ -67,7 +72,9 @@ minicom-llmlab/
 │       ├── configs/                       # M1 8 GB 安全 QLoRA 與 GRPO 設定檔
 │       └── scripts/
 │           ├── setup_external_cache.sh    # 外接硬碟 HF/MLX 快取導向工具（解決內建空間不足）
-│           └── filter_dataset.py          # JSONL 資料清洗、去重與低質過濾腳本
+│           ├── prepare_hf_dataset.py      # 安全串流抽樣並轉成 MLX Chat JSONL 膠水腳本
+│           ├── filter_dataset.py          # JSONL 資料清洗、去重與低質過濾腳本
+│           └── eval_before_after.py       # 訓練前後並排盲測評測腳本
 └── experiments/
     ├── README.md                          # 實驗紀錄索引
     └── TEMPLATE.md                        # 標準實驗紀錄模板（硬體、記憶體、tok/s、Loss/BPB）
@@ -75,18 +82,17 @@ minicom-llmlab/
 
 ---
 
-## 快速開始
+## 快速開始（人類與低階 AI 模型通用）
 
-1. **先算帳，再動手**（評估你的硬體與目標規模會不會爆記憶體或跑好幾年）：
+0. **第一步（強制自動體檢）**：自動偵測硬體檔位（Tier）、磁碟空間與安全上限：
    ```bash
-   python3 tracks/01-from-scratch/scripts/hardware_budget_calc.py --preset m1-8gb-qlora
-   python3 tracks/01-from-scratch/scripts/hardware_budget_calc.py --preset m1-8gb-pretrain-1b
-   python3 tracks/01-from-scratch/scripts/hardware_budget_calc.py --preset linux-12gb-engram
+   python3 scripts/preflight_check.py
    ```
-2. **如果你在 M1 8 GB 想立刻訓出「能用的小模型」**：
-   * 閱讀 [`tracks/02-base-model-posttrain/README.md`](tracks/02-base-model-posttrain/README.md) 與 [`docs/apple-silicon-mlx-guide.md`](tracks/02-base-model-posttrain/docs/apple-silicon-mlx-guide.md)。
-   * 先用 `tracks/02-base-model-posttrain/scripts/filter_dataset.py` 清洗資料，再掛載外接碟執行 4-bit MLX QLoRA。
-3. **如果你想做前沿省算力架構實驗**：
-   * 閱讀 [`tracks/01-from-scratch/README.md`](tracks/01-from-scratch/README.md) 與 [`docs/validation-sop.md`](tracks/01-from-scratch/docs/validation-sop.md)。
-4. **如何持續更新本倉庫**：
-   * 見 [`CONTRIBUTING.md`](CONTRIBUTING.md)：每次讀到新論文、跑完新實驗或換新硬體，按固定模板追加到 `docs/papers-and-repos-registry.md`、`experiments/` 與 `CHANGELOG.md`。
+   > **交給 AI Agent／低階模型操作時**：請直接讓它先讀 [`AGENTS.md`](AGENTS.md)，再依體檢結果進入對應的 `RUNBOOK.md` 逐步執行。
+1. **想練出「真正能用」的小模型（方向二）**：直接照 [`tracks/02-base-model-posttrain/RUNBOOK.md`](tracks/02-base-model-posttrain/RUNBOOK.md) 跑 Step 0 → Step 6（串流抽樣 → 清洗 → 20 步煙霧測試 → 4-bit QLoRA → 前後盲測評測）。
+2. **想做從頭預訓練／架構對照（方向一）**：直接照 [`tracks/01-from-scratch/RUNBOOK.md`](tracks/01-from-scratch/RUNBOOK.md) 選擇 Apple Silicon MLX 或 Linux NVMe 支線。
+3. **預算試算（不需任何第三方套件）**：
+   ```bash
+   python3 tracks/01-from-scratch/scripts/hardware_budget_calc.py --preset all
+   ```
+4. **持續更新本倉庫**：見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
