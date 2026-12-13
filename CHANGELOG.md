@@ -2,6 +2,15 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.2.1] - 2026-12-13
+
+### Added
+* 擴充 [`docs/datasets-registry.md`](docs/datasets-registry.md) 為完整「全球＋中文頂級優質訓練池總表」：
+  * 新增三大數據樞紐與解析工具索引（Hugging Face Hub、OpenDataLab / MinerU、ModelScope）。
+  * 補齊全球頂級預訓練與合規池：**DCLM-Baseline**、**Dolma / Dolma 3**、**Nemotron-CC**、**Common Corpus / Common Pile**、**BigCode The Stack v2 / OpenCoder**。
+  * 新增中文與垂直行業旗艦池專區：**BAAI CCI3.0-HQ**、**BAAI IndustryCorpus / IndustryCorpus2**、**Chinese FineWeb Edu / Ultra-FineWeb-zh**、**OpenDataLab WanJuan & AICC** 與「自有 PDF + MinerU 自建微池」工作流。
+  * 補齊方向二頂級後訓練與推理蒸餾池：**OpenThoughts3**、**AI2 Tulu 3 Mix** 與 **NVIDIA Nemotron Post-Training**，並新增按元數據高分過濾的串流範例。
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
