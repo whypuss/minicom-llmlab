@@ -1,0 +1,35 @@
+# M1 8 GB MacBook Air 安全 4-bit QLoRA 設定檔（適用於 mlx-lm / mlx-lm-lora）
+# 設計原則：總活躍記憶體壓在 <= 5.5 GB，嚴防觸發 macOS Swap 與熱節流
+
+model: "mlx-community/Qwen2.5-1.5B-Instruct-4bit" # 亦可替換為 1B-3B 4-bit MLX 模型
+train: true
+train_type: "lora"
+train_mode: "sft"                                 # 階段二可改為 "dpo" 或 "orpo"
+
+# 資料目錄（需包含 train.jsonl / valid.jsonl，先以 scripts/filter_dataset.py 清洗）
+data: "./data/clean_sft"
+
+# 嚴控記憶體參數（8 GB 統一記憶體關鍵）
+batch_size: 1
+grad_accumulation_steps: 8                        # 等效 batch_size = 8
+max_seq_length: 1024                              # 8 GB 勿盲目開 4096；若記憶體充裕可試 1536
+grad_checkpoint: true                             # 必開！大幅壓低激活記憶體
+
+# LoRA 設定
+num_layers: 12                                    # 僅微調後段 12 層以省記憶體（16 GB+ 可設 -1 全層）
+lora_parameters:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  scale: 2.0
+
+# 優化器與排程
+optimizer: "adamw"
+learning_rate: 1.0e-4
+iters: 600                                        # ~2,000-5,000 筆資料約 1-2 epoch
+steps_per_report: 10
+steps_per_eval: 100
+val_batches: 16
+save_every: 200                                   # Air 無風扇建議頻繁存檔防中斷
+adapter_path: "./adapters/m1_qlora_run1"
+seed: 42

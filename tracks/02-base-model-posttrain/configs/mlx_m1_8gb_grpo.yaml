@@ -1,0 +1,32 @@
+# M1 8 GB MacBook Air 輕量可驗證獎勵 GRPO / Dr.GRPO 設定檔（mlx-lm-lora）
+# 建議：先完成冷啟動 SFT 再跑此階段，並優先使用 0.5B–1.5B 4-bit 基座
+
+model: "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+train: true
+train_type: "lora"
+train_mode: "grpo"                                # 可選: grpo | dr_grpo（無需獨立 Critic 模型）
+
+data: "./data/verifiable_rl"                      # 需含 prompt 與可驗證答案欄位
+resume_adapter_file: "./adapters/m1_qlora_run1/adapters.safetensors"
+
+# 8 GB 統一記憶體極限省記憶體配置
+batch_size: 1
+group_size: 4                                     # 8 GB 壓在 4（16-32 GB 可調至 8）
+max_prompt_length: 384
+max_completion_length: 384                        # 限制生成長度防止小模型過度思考拖爆記憶體
+grad_checkpoint: true
+
+num_layers: 8
+lora_parameters:
+  rank: 8
+  alpha: 16
+  dropout: 0.0
+  scale: 2.0
+
+beta: 0.04                                        # KL 懲罰係數，防策略崩潰
+learning_rate: 2.0e-5                             # RL 學習率務必遠低於 SFT
+iters: 300
+steps_per_report: 5
+save_every: 100
+adapter_path: "./adapters/m1_grpo_run1"
+seed: 42

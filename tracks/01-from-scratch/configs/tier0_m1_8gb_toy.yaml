@@ -1,0 +1,36 @@
+# Tier 0：超低階端側（基準實機：M1 MacBook Air 8 GB / 7-core GPU）
+# 定位：純記憶體架構對照實驗（玩具級，驗證 Muon / AttnRes / K=V 曲線，非實用模型）
+profile: tier0_m1_8gb_toy
+hardware:
+  device: apple_silicon_mlx
+  unified_memory_gb: 8
+  safe_memory_ceiling_gb: 5.5   # 嚴守 <= 70-75%，防止 macOS Swap 雪崩
+  sustained_tflops_fp16: 1.5
+  allow_nvme_offload: false     # 嚴禁寫入焊死 256GB SSD
+
+model:
+  params_millions: 50
+  n_layers: 12
+  d_model: 512
+  n_q_heads: 8
+  n_kv_heads: 2
+  residual_type: block_attnres  # 可選: standard | block_attnres | mhc_n4
+  attention_type: hybrid_kv     # 可選: full | hybrid_kv (Gemma4 5:1 + K=V) | kda_3to1
+  vocab_size: 32000
+  seq_len: 512
+
+engram:
+  enabled: false                # 若開啟玩具驗證，請保持純 RAM 且 <= 100M (200 MB)
+  ram_only: true
+  toy_slots: 65536
+  dim: 256
+
+training:
+  framework: mlx                # 強制原生 MLX，嚴禁 PyTorch MPS
+  dtype: bfloat16
+  optimizer: per_head_muon      # 必須全程跑在 Metal GPU
+  muon_clip: true
+  micro_batch_tokens: 2048
+  grad_accum_steps: 4
+  grad_checkpointing: true
+  time_budget_minutes: 5        # autoresearch 風格固定時間對照

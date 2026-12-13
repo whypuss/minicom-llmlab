@@ -1,0 +1,19 @@
+# Changelog
+
+本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
+
+## [0.1.0] - 2026-12-13
+
+### Added
+* 建立 **`minicom-llmlab`** 雙主線架構：
+  * **方向一（`tracks/01-from-scratch/`）**：從頭訓練與前沿省算力架構實驗室（Per-Head Muon、Block AttnRes / mHC、KDA 3:1 / Gemma 4 5:1 + K=V、4KiB 頁對齊 NVMe Engram + RAM MemTable、GLM-5.4 Loop Continued Training、Apple Silicon MLX 與 ANE Orion 支線）。
+  * **方向二（`tracks/02-base-model-posttrain/`）**：開源基座實用後訓練管線（Anthropic 源頭資料清洗原則、Meta/GLM OPD 線上蒸餾、原生 MLX 4-bit QLoRA / GRPO / QAT、Meta TF-IDF 稀疏記憶微調、簡化 SLEEP 與 TurboQuant 推論）。
+* 新增第一性原理硬體審計文件（`docs/hardware-audit-and-tiers.md`），確立 **Tier 0（M1 8 GB）** 到 **Tier 2（64–128 GB Mac / 多機或工作站）** 物理邊界。
+* 新增 2025–2026 全景論文與開源項目總表（`docs/papers-and-repos-registry.md`）與 ROI 決策矩陣（`docs/decision-matrix.md`）。
+* 新增可直接執行的零依賴腳本與原型：
+  * `tracks/01-from-scratch/scripts/hardware_budget_calc.py`（顯存/記憶體/IOPS/TBW/時間試算器）
+  * `tracks/01-from-scratch/scripts/benchmark_fio_phase0.sh`（Linux NVMe Phase 0 壓測腳本）
+  * `tracks/01-from-scratch/src/minimal_prototype.py`（Block AttnRes + Shared K=V + Per-Head Muon + Toy Engram MemTable 參考實作）
+  * `tracks/02-base-model-posttrain/scripts/setup_external_cache.sh`（外接磁碟快取導向腳本）
+  * `tracks/02-base-model-posttrain/scripts/filter_dataset.py`（上游 JSONL 資料清洗、去重與切分腳本）
+* 建立標準化實驗紀錄本（`experiments/`）與持續維護 SOP（`CONTRIBUTING.md`）。

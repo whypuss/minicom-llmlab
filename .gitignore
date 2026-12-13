@@ -1,0 +1,39 @@
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Python & Virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+*.egg-info/
+
+# Model weights, checkpoints & large artifacts (NEVER commit to git)
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npz
+*.mlmodel
+adapters/
+outputs/
+checkpoints/
+models/
+
+# Datasets & caches
+data/
+datasets/
+*.jsonl
+*.parquet
+*.arrow
+.cache/
+wandb/
+logs/
+engram_*.bin

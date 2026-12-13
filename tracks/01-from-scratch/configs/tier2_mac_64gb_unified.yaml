@@ -1,0 +1,31 @@
+# Tier 2：高階 Apple Silicon（Mac 64–128 GB 統一記憶體，M4 Max / M5）
+# 定位：0.8B–1.5B 純統一記憶體訓練（Engram 免碰 SSD，直接常駐統一記憶體池）
+profile: tier2_mac_64gb_unified
+hardware:
+  device: apple_silicon_mlx
+  unified_memory_gb: 64
+  safe_memory_ceiling_gb: 48.0  # 嚴守 <= 75% 實體記憶體
+  allow_nvme_offload: false     # 大統一記憶體直接免去 SSD I/O 與 TBW 損耗
+
+model:
+  params_millions: 800          # 64 GB -> ~0.8B；128 GB 可調升至 1500 (1.5B)
+  n_layers: 24
+  d_model: 1280
+  residual_type: block_attnres
+  attention_type: kda_3to1      # 3:1 Gated DeltaNet + Full Attention
+  seq_len: 4096
+
+engram:
+  enabled: true
+  storage_mode: unified_memory_zero_copy
+  quant_bits_inference: 2       # 20B 2-bit 僅佔 ~5.5 GB，可全量常駐統一記憶體
+  training_ram_budget_gb: 12
+
+training:
+  framework: mlx
+  compile_graph: true           # @mx.compile
+  dtype: bfloat16
+  optimizer: per_head_muon      # 全程 Metal GPU 運算
+  micro_batch_tokens: 4096
+  grad_checkpointing: true
+  distributed_tb5_jaccl: false  # 多台 TB5 Mac (macOS 26.2+) 可設為 true
