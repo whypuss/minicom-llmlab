@@ -25,10 +25,11 @@
 
 ## 三、本目錄檔案索引
 
-* **實戰文件**：
+* **實戰文件與資源**：
   * [`docs/opd-and-data-pipeline.md`](docs/opd-and-data-pipeline.md) — Anthropic 資料清洗規則 + Meta/GLM OPD 線上蒸餾 + 可驗證 RL（GRPO）管線
   * [`docs/apple-silicon-mlx-guide.md`](docs/apple-silicon-mlx-guide.md) — Apple Silicon 原生 MLX 安裝、避坑、`mlx-lm-lora` / `mlx-tune` 命令模板與 TB5 RDMA 說明
   * [`docs/continual-learning-and-inference.md`](docs/continual-learning-and-inference.md) — Meta TF-IDF 稀疏記憶微調、簡化版 SLEEP 離線鞏固、GLM-5.4 Loop 二階段微調與 TurboQuant 長上下文推論
+  * [`../../docs/datasets-registry.md`](../../docs/datasets-registry.md) — 後訓練常用數據集清單（SmolTalk / SmolTalk2、OpenR1-Math、Mixture-of-Thoughts、UltraFeedback、GSM8K / CodeForces、FineVision）
 * **預設安全設定檔**：
   * [`configs/mlx_m1_8gb_qlora.yaml`](configs/mlx_m1_8gb_qlora.yaml) — 專為 M1 8 GB 調優的 4-bit QLoRA 安全設定
   * [`configs/mlx_m1_8gb_grpo.yaml`](configs/mlx_m1_8gb_grpo.yaml) — 專為 0.5B–1.5B 可驗證推理任務設計的輕量 GRPO 設定

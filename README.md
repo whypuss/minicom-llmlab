@@ -2,7 +2,7 @@
 
 > **低階／受限硬體小型語言模型訓練知識庫、架構藍圖與實戰腳手架（持續更新）**
 >
-> 整合 2025–2026 前沿模型—存儲協同設計與極致省算力論文（MiniMax、DeepSeek、Google、Kimi、GLM、Meta FAIR、Anthropic 及 Apple Silicon / MLX / ANE 生態），用**第一性原理算帳**過濾不切實際的方案，拆分為兩條清晰可落地的技術路線。
+> 整合 2025–2026 前沿模型—存儲協同設計與極致省算力論文（MiniMax、DeepSeek、Google、Kimi、GLM、Meta FAIR、Anthropic、Hugging Face 及 Apple Silicon / MLX / ANE 生態），用**第一性原理算帳**過濾不切實際的方案，拆分為兩條清晰可落地的技術路線。
 
 ---
 
@@ -43,7 +43,8 @@ minicom-llmlab/
 ├── CONTRIBUTING.md                        # 如何持續維護與新增論文/實驗的 SOP
 ├── docs/
 │   ├── hardware-audit-and-tiers.md        # 硬體第一性原理審計（VRAM/統一記憶體/NVMe/M1-M5/ANE）
-│   ├── papers-and-repos-registry.md       # 2025–2026 前沿論文與開源項目總表（持續擴充）
+│   ├── papers-and-repos-registry.md       # 2025–2026 前沿論文與開源項目總表（含 Hugging Face 優化手冊）
+│   ├── datasets-registry.md               # 常用開源數據集總表（按雙主線與硬體檔位分級，附串流範本）
 │   └── decision-matrix.md                 # 全技術 ROI 排序與「該不該用」紅線表
 ├── tracks/
 │   ├── 01-from-scratch/                   # 【方向一】從頭預訓練 & 架構實驗室

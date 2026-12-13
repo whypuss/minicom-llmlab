@@ -2,6 +2,12 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.2.0] - 2026-12-13
+
+### Added
+* 新增 [`docs/datasets-registry.md`](docs/datasets-registry.md)：系統整理 Hugging Face 生態常用小模型開源數據集，按**方向一（TinyStories、FineWeb-Edu、Cosmopedia-v2、SmolLM-Corpus、FineWeb2、FineMath、FinePDFs）**與**方向二（SmolTalk / SmolTalk2、UltraChat、OpenR1-Math-220k、Mixture-of-Thoughts、UltraFeedback、GSM8K / MATH-500 / CodeForces、FineVision）**分級，並附串流防爆盤範例。
+* 擴充 [`docs/papers-and-repos-registry.md`](docs/papers-and-repos-registry.md)：新增 **Hugging Face 訓練優化論文與工程手冊專區**（*The Smol Training Playbook / SmolLM3 3:1 NoPE & WSD & APO*、*SmolLM2*、*The Ultra-Scale Playbook*、*FineWeb / FineWeb2* 及 *TRL / OpenR1 / GRPO 變體（LUSPO / S-GRPO / GDPO）*）與官方開源工具（`trl`、`open-r1`、`datatrove`、`nanotron`）。
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

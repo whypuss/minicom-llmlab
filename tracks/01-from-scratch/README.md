@@ -44,9 +44,10 @@
 
 ## 三、本目錄檔案索引
 
-* **深度文件**：
+* **深度文件與資源**：
   * [`docs/architecture-blueprint.md`](docs/architecture-blueprint.md) — `Hybrid-Mem-SLM` + Kimi/GLM/Meta/ANE 完整架構與 `EngramPage4K` C 結構體規格
   * [`docs/validation-sop.md`](docs/validation-sop.md) — Phase 0（裸盤壓測）到 Phase 3（擴容）與 Mac 5 分鐘快速驗證 SOP
+  * [`../../docs/datasets-registry.md`](../../docs/datasets-registry.md) — 預訓練常用數據集清單（TinyStories、FineWeb-Edu、FineWeb2、FineMath、FinePDFs、Cosmopedia）與串流防爆盤範本
 * **硬體分級設定檔**：
   * [`configs/tier0_m1_8gb_toy.yaml`](configs/tier0_m1_8gb_toy.yaml) — M1 8 GB 安全 50M 玩具實驗設定
   * [`configs/tier1_linux_12gb_engram.yaml`](configs/tier1_linux_12gb_engram.yaml) — 12 GB VRAM + 64 GB RAM + 20B NVMe Engram 設定

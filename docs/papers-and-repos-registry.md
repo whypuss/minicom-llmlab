@@ -53,6 +53,15 @@
 | **Orion (ANE 逆向訓練)** | `arXiv:2603.06728` (2026.03) | 繞過 CoreML/Metal 直接於 ANE 跑前後向訓練，揭露 38 TOPS 實為 19 TFLOPS FP16 與 SRAM 懸崖，權重熱替換提速 8.5× | 方向一（P3 玩具） | 私有 API；僅適用 50M–600M 極客研究 |
 | **Fine-Tuning on Apple Silicon with TB5 RDMA** | `arXiv:2609.18066` (2026.09–10) | macOS 26.2 `JACCL`（TB5 RDMA）實測 Qwen3-9B 微調；多鏈路捆綁利訓練（>1 MiB 梯度）不利推論 | 方向二（Tier 2） | 需 TB5 硬體與 macOS 26.2+；CPU 通信重疊再提速 1.6× |
 
+### 7. Hugging Face 訓練優化論文、工程手冊與 TRL 生態（2024–2026）
+| 論文 / 工程手冊 | ID / 日期 | 核心突破與優化要點 | 適用方向 | 工程審計與低階硬體借鑑 |
+| :--- | :--- | :--- | :---: | :--- |
+| **The Smol Training Playbook（SmolLM3 幕後手冊）** | `HuggingFaceTB/smol-training-playbook` (2025–2026) | 200+ 頁實戰避坑手冊：單變量小消融法則、**WSD（Warmup-Stable-Decay）學習率排程**、**3:1 NoPE（每 4 層移除 RoPE 提長上下文）**、**APO 偏好對齊**、Loss Spike 與靜默 DataLoader 損壞排查 | 方向一 / 二（必讀） | 少見完整公開失敗經驗與排障手法的「傷疤手冊」，強烈建議動手前先讀 |
+| **SmolLM2: When Smol Goes Big** | `arXiv:2502.02737` (2025.02) | 135M / 360M / 1.7B 以資料為中心的多階段課程訓練（FineWeb-Edu + FineMath + Stack-Edu + SmolTalk） | 方向一 / 二 | 證明 1B 級別小模型靠課程化高品質數據可大幅越級 |
+| **The Ultra-Scale Playbook** | `HuggingFace / Nanotron` (2025) | 從單卡到千卡的 5D 並行、ZeRO 記憶體剖析、算子融合與硬體利用率（MFU）實戰書 | 基礎審計 / 方向一 | 必讀記憶體與算術強度剖析章節，幫助避開無效 Offload |
+| **FineWeb & FineWeb2** | `arXiv:2406.17557` / `arXiv:2506.20920` (2024–2025) | 系統消融網頁清洗、去重與分類器篩選；FineWeb2 將自動化流程擴展至 1,000+ 語言並結合 WSD 排程 | 方向一（資料工程） | 驗證「洗資料比盲目加訓練步數省算力得多」，搭配 `datatrove` 可複用 |
+| **Hugging Face TRL / OpenR1 與 GRPO 變體** | `huggingface/trl` & `open-r1` (2025–2026) | `GRPOTrainer` / `AsyncGRPOTrainer`（免 Critic 省一半顯存）、Colocated vLLM Rollout、參考模型量化降顯存，及社區改進（**LUSPO** 去長度偏差、**S-GRPO** 早退 CoT、**GDPO** 難度感知） | 方向二（P1） | Linux CUDA 用 `trl` + `vLLM`；Mac 端對等走 `mlx-lm-lora` 內建 GRPO / Dr.GRPO |
+
 ---
 
 ## 二、可直接上手的開源實戰倉庫清單
@@ -65,3 +74,5 @@
 | **`matt-k-wong/autoresearch_mlx_mkw`** | 方向一（MLX） | 實裝 **3:1 Gated DeltaNet + 純 GPU MLX Muon**，內建 16–128 GB 統一記憶體規模基準 |
 | **`N8python/mlx-pretrain`** | 方向一（MLX） | 極簡從頭預訓練腳手架（自訓 BPE + Llama 結構 + 一鍵轉 `mlx-lm` 評測） |
 | **`mechramc/Orion`** / **`ncdrone/autoresearch-ANE`** / **`colonelpanichacks/neural-engine`** | 方向一（ANE 玩具） | 零 GPU 逆向 ANE 訓練（IOSurface 權重打包免重載、Qwen3-0.6B / M4 SME2 匯編） |
+| **`huggingface/trl`** & **`huggingface/open-r1`** | 方向二（Linux CUDA） | 官方 SFT / DPO / GRPO / AsyncGRPO 與可驗證推理訓練框架（搭配 vLLM 加速 Rollout） |
+| **`huggingface/datatrove`** & **`huggingface/nanotron`** | 方向一（資料/預訓練） | FineWeb / FineWeb2 同款清洗去重管線與輕量 5D 並行預訓練框架 |
