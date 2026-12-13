@@ -6,6 +6,29 @@
 
 ---
 
+## 一鍵開工（不懂細節？直接複製貼給任何 AI／低階模型）
+
+只要克隆本倉庫，把下面其中一段**直接複製貼給任何 AI Agent（哪怕是小參數／低階模型）**，它就會自動體檢硬體、檢查硬碟防爆盤，並按步驟完成操作：
+
+### 想要「練出一個真正能用的小模型」（方向二：基座微調／蒸餾）
+```text
+請先閱讀本倉庫的 AGENTS.md，接著執行 python3 scripts/preflight_check.py 檢查這台機器的硬體與磁碟空間。
+確認通過磁碟閘門後，嚴格依照 tracks/02-base-model-posttrain/RUNBOOK.md 從 Step 0 到 Step 6 逐步執行，每完成一步先向我回報該步驟的 Gate 驗收結果再進入下一步。
+```
+
+### 想要「從頭預訓練／驗證前沿省算力架構」（方向一：Muon / AttnRes / KDA / Engram / ANE）
+```text
+請先閱讀本倉庫的 AGENTS.md，接著執行 python3 scripts/preflight_check.py 檢查這台機器的硬體檔位與磁碟空間。
+確認通過後，嚴格依照 tracks/01-from-scratch/RUNBOOK.md 選擇對應硬體的支線逐步執行，每完成一步先回報 Gate 驗收結果，遇到 OOM 或報錯直接按文內降檔表處理。
+```
+
+### 本機手動第一條指令
+```bash
+git clone https://github.com/whypuss/minicom-llmlab.git && cd minicom-llmlab && python3 scripts/preflight_check.py
+```
+
+---
+
 ## 核心定位：兩大主線導航
 
 低階硬體（例如 **8 GB Apple Silicon 筆電**、**12 GB VRAM 單卡工作站**、**16–64 GB Mac**）做模型訓練，必須先誠實區分**「研究架構」**與**「產出能用的模型」**，切勿混為一談：
