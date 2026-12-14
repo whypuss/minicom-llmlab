@@ -47,18 +47,17 @@ mkdir -p \
   "$CACHE_BASE/outputs"
 
 # mlx-lm / mlx-lm-lora 下載模型同樣走 HF_HOME / HF_HUB_CACHE
+# 注意：ExFAT 外接碟在 macOS 會產生 ._* AppleDouble 檔破壞 uv wheel RECORD 校驗，故 UV_CACHE_DIR 保留於本機 APFS
 export HF_HOME="$CACHE_BASE/huggingface"
 export HF_HUB_CACHE="$CACHE_BASE/huggingface/hub"
 export HUGGINGFACE_HUB_CACHE="$CACHE_BASE/huggingface/hub"
 export HF_DATASETS_CACHE="$CACHE_BASE/datasets"
-export UV_CACHE_DIR="$CACHE_BASE/uv"
 export MINICOM_OUTPUT_DIR="$CACHE_BASE/outputs"
 
-echo "[OK] 快取目錄已導向外接磁碟：$CACHE_BASE"
+echo "[OK] 大型模型與輸出目錄已導向外接磁碟：$CACHE_BASE"
 echo "  HF_HOME            = $HF_HOME"
 echo "  HF_HUB_CACHE       = $HF_HUB_CACHE"
 echo "  HF_DATASETS_CACHE  = $HF_DATASETS_CACHE"
-echo "  UV_CACHE_DIR       = $UV_CACHE_DIR"
 echo "  MINICOM_OUTPUT_DIR = $MINICOM_OUTPUT_DIR"
 echo "  [提示] 若內建磁碟剩餘 < 5 GB，請將 --adapter-path 與 --output 亦指向 \$MINICOM_OUTPUT_DIR"
 df -h "$EXT_ROOT" | tail -n 1
