@@ -120,7 +120,7 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "tier": "TIER_0_APPLE_8GB",
                 "safe_memory_gb": round(ram_gb * 0.70, 1),
                 "recommended_framework": "mlx (native)",
-                "track1_max_params": "C++ FlashKVPager Phase 0/2 bench + Mobile 512K KV spec (distill on cloud GPU)",
+                "track1_max_params": "M1 local MLX streaming MSA2 distill (<=2.5GB RAM) + NDK cross-compile -> Dimensity 9400",
                 "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_flagship_512k.yaml",
                 "track2_max_params": "0.5B-3B (4-bit QLoRA, best at Qwen3.5-2B / Gemma 4 E2B)",
                 "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml",

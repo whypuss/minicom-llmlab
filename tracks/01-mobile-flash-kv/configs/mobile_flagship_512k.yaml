@@ -1,40 +1,52 @@
-# 手機端 512K Flash KV 規格藍圖（8–12 GB RAM 旗艦手機，如 iPhone 15/16 Pro、主流 Android 旗艦）
-# 定位：架構規格藍圖檔（供預算試算、Phase 1 蒸餾與 Phase 2/3 C++ Runtime 對照）
-profile: mobile_flagship_512k
+# 天璣 9400 (Dimensity 9400) Android 端 512K Flash KV 規格藍圖（12 GB LPDDR5X + UFS 4.0）
+# 訓練機鎖定：Apple M1 8 GB Mac（100% 原生 MLX 逐層解耦串流自蒸餾，峰值 RAM <= 2.5 GB）
+profile: dimensity9400_512k_2b
 
-target_device:
-  ram_gb: 8                     # 8 GB 機型 App 可用安全上限 ~3.0 GB（iOS Jetsam 紅線）
-  app_ram_ceiling_gb: 2.8
-  storage_type: ufs4_or_apple_nvme
-  randread_4k_iops: 50000
-  sustained_compute_tok_s: 35.0 # ~28.6 ms/token 計算窗口
+host_trainer_mac:
+  device: "Apple M1 8GB (Native MLX)"
+  safe_ram_ceiling_gb: 5.5
+  distill_peak_ram_gb: 2.2
+  external_offload_dir: "/Volumes/Lexar/MacOffload/minicom-llmlab"
+
+target_android:
+  soc: "MediaTek Dimensity 9400 (MT6991)"
+  isa: "armv9.2-a+dotprod+i8mm+fp16"
+  compute_cores: "1x Cortex-X925 (3.62GHz) + 3x Cortex-X4 (3.30GHz)"
+  io_router_cores: "4x Cortex-A720 (2.40GHz, pinned via sched_setaffinity)"
+  gpu: "Arm Immortalis-G925 MC12 (MNN OpenCL / llama.cpp KleidiAI + Vulkan)"
+  ram_gb: 12
+  app_ram_ceiling_gb: 4.0
+  storage_type: "UFS 4.0 native F2FS (/data/user/0/<pkg>/files/kv_banks — NEVER /sdcard FUSE)"
+  randread_4k_iops: 65000
+  sustained_compute_tok_s: 45.0 # ~22.2 ms/token 計算窗口
 
 model:
-  base_family: "Qwen3.5-2B / Gemma 4 E2B"
+  base_id_mlx: "mlx-community/Qwen3.5-2B-MLX-4bit"
   params_b: 2.0
-  weight_bits: 4                # 4-bit 量化權重 ~1.25 GB
+  weight_bits: 4                # Q4_K_M / MNN INT4 權重 ~1.25 GB
   total_layers: 24
-  global_attention_layers: 6    # 3:1 混合注意力，僅 6 層需 Flash KV
+  global_attention_layers: 6    # 3:1 Gated DeltaNet : Global，僅 6 層需 Flash KV
   n_kv_heads: 2
   head_dim: 128
-  kv_quant_bits: 4              # INT4 K+V（或 K=V FP8），15–16 tokens = 1 × 4KiB 頁
+  kv_quant_bits: 4              # Pre-RoPE INT4 K+V，15 tokens = 1 × 4,096 B 物理頁
 
 flash_kv:
+  kv_storage_mode: "pre_rope_dynamic_prope" # 存未旋轉 K，推論期即時乘 p-RoPE，支援多記憶包熱插拔
   target_context_tokens: 524288 # 512K Context
   tokens_per_4k_page: 15
   page_size_bytes: 4096
-  summary_dim: 64               # FP8/INT8 頁摘要維度（.idx 常駐 RAM）
-  top_k_pages_per_layer: 32     # 每層召回 32 頁 (~480 tokens) + 1,024 局部滑窗 + 16 Sink
-  pinned_sink_tokens: 16
+  summary_dim: 64               # INT8 Pre-RoPE 頁摘要（.idx 常駐 RAM = 12.8 MB，NEON SDOT < 0.05 ms）
+  top_k_pages_per_layer: 32
+  pinned_sink_tokens: 32
   local_window_tokens: 1024
-  ram_hot_cache_mb: 192         # 固定上限 RAM LRU Hot Page Cache
-  lookahead_layers: 3           # 利用 3:1 中間 Local 層提前 3 層預取
-  io_threads: 4
-  bypass_os_cache: true         # iOS: F_NOCACHE | Android: O_DIRECT
+  arena_hot_cache_mb: 192       # 預分配連續 4KiB PageArena，Decode 期 0 malloc
+  lookahead_layers: 3           # 利用中間 3 層 Gated DeltaNet 非同步預取
+  io_threads: 4                 # 綁定 4x Cortex-A720
+  direct_io: true               # O_DIRECT + fallocate + POSIX_FADV_DONTNEED
 
-distillation_phase1:
-  freeze_backbone: true
-  train_context_len: 32768
-  kl_weight: 1.0
-  recall_loss_weight: 0.5
-  lookahead_loss_weight: 0.5
+mlx_distillation_on_m1:
+  streaming_chunk_tokens: 1024  # 1K 分塊 Online-Softmax，絕不展開 [T, T] 矩陣
+  train_context_tokens: 8192    # M1 訓 8K-16K (512-1024 頁)，argtopk 點積排序零樣本外推 512K-1M
+  query_tail_tokens: 64
+  fake_quant_int4_kv: true
+  wo_rank4_compensation: true

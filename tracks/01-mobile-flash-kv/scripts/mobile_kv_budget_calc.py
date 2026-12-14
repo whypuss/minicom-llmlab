@@ -39,8 +39,8 @@ class MobileScenario:
 
 
 PRESETS: Dict[str, MobileScenario] = {
-    "mobile-128k-pure-ram": Scenario if False else MobileScenario(
-        name="對照基線：8 GB 手機 — 2B (6 Global 層) + 128K 純 RAM 4-bit KV（免碰硬碟）",
+    "d9400-128k-pure-ram": MobileScenario(
+        name="對照基線：天璣 9400 (12GB) — Qwen3.5-2B (6 Global 層) + 128K 純 RAM 4-bit KV（免碰硬碟）",
         params_b=2.0,
         weight_bits=4.5,
         global_layers=6,
@@ -48,14 +48,14 @@ PRESETS: Dict[str, MobileScenario] = {
         tokens_per_4k_page=15,
         summary_bytes_per_page=0,
         top_k_pages=0,
-        ram_hot_cache_mb=210.0,  # 全量 128K KV 直接常駐 RAM (~210 MB)
+        ram_hot_cache_mb=210.0,
         ram_hit_rate=1.0,
-        app_ram_ceiling_gb=2.8,
-        ufs_4k_randread_iops=50_000.0,
-        sustained_decode_tok_s=35.0,
+        app_ram_ceiling_gb=4.0,
+        ufs_4k_randread_iops=65_000.0,
+        sustained_decode_tok_s=45.0,
     ),
-    "mobile-512k-2b": MobileScenario(
-        name="主力檔：8–12 GB 旗艦手機 — 2B 混合基座 (6 Global 層) + 512K Flash KV",
+    "d9400-512k-2b": MobileScenario(
+        name="主力檔：天璣 9400 (12GB + UFS 4.0) — Qwen3.5-2B (6 Global 層) + 512K Pre-RoPE Flash KV",
         params_b=2.0,
         weight_bits=4.5,
         global_layers=6,
@@ -64,13 +64,13 @@ PRESETS: Dict[str, MobileScenario] = {
         summary_bytes_per_page=64,
         top_k_pages=32,
         ram_hot_cache_mb=192.0,
-        ram_hit_rate=0.60,
-        app_ram_ceiling_gb=2.8,
-        ufs_4k_randread_iops=50_000.0,
-        sustained_decode_tok_s=35.0,
+        ram_hit_rate=0.65,
+        app_ram_ceiling_gb=4.0,
+        ufs_4k_randread_iops=65_000.0,
+        sustained_decode_tok_s=45.0,
     ),
-    "mobile-1m-4b": MobileScenario(
-        name="頂配檔：12–16 GB 旗艦手機 — 4B 混合基座 (6 Global 層) + 1M Flash KV",
+    "d9400-1m-4b": MobileScenario(
+        name="頂配檔：天璣 9400 (16GB + UFS 4.0) — Qwen3.5-4B (6 Global 層) + 1M Pre-RoPE Flash KV",
         params_b=4.0,
         weight_bits=4.5,
         global_layers=6,
@@ -79,13 +79,13 @@ PRESETS: Dict[str, MobileScenario] = {
         summary_bytes_per_page=64,
         top_k_pages=32,
         ram_hot_cache_mb=256.0,
-        ram_hit_rate=0.60,
-        app_ram_ceiling_gb=4.5,
-        ufs_4k_randread_iops=60_000.0,
-        sustained_decode_tok_s=22.0,
+        ram_hit_rate=0.65,
+        app_ram_ceiling_gb=5.5,
+        ufs_4k_randread_iops=70_000.0,
+        sustained_decode_tok_s=28.0,
     ),
-    "mobile-1m-full24-bad": MobileScenario(
-        name="反面教材：8 GB 手機 — 傳統 24 層全注意力 3B + 1M Flash KV（無混合架構）",
+    "android-1m-full24-bad": MobileScenario(
+        name="反面教材：舊 UFS 3.1 手機 — 傳統 24 層全注意力 3B + 1M Flash KV（無混合架構）",
         params_b=3.0,
         weight_bits=4.5,
         global_layers=24,
@@ -95,8 +95,8 @@ PRESETS: Dict[str, MobileScenario] = {
         top_k_pages=64,
         ram_hot_cache_mb=256.0,
         ram_hit_rate=0.45,
-        app_ram_ceiling_gb=2.8,
-        ufs_4k_randread_iops=30_000.0,
+        app_ram_ceiling_gb=3.5,
+        ufs_4k_randread_iops=25_000.0,
         sustained_decode_tok_s=25.0,
     ),
 }

@@ -1,6 +1,6 @@
 # 手機端 512K–1M Flash KV 架構藍圖（Mobile-MSA2 v1）
 
-本藍圖將 **MiniMax MSA2（`arXiv:2612.07395`）**、**MFlashKV（`arXiv:2612.09588`）**、**Gemma 4（`arXiv:2607.02770`）** 與 **Qwen3.5（3:1 Gated DeltaNet）** 的系統—模型協同設計，改造成適用於 **iOS / Android 智慧型手機（UFS 4.0 / Apple NVMe ＋ LPDDR5X）** 的極致輕量方案。
+本藍圖將 **MiniMax MSA2（`arXiv:2612.07395`）**、**MFlashKV（`arXiv:2612.09588`）**、**Gemma 4（`arXiv:2607.02770`）** 與 **Qwen3.5（3:1 Gated DeltaNet）** 的系統—模型協同設計，量身定製為 **「Apple M1 8GB Mac 本機純 MLX 訓練 → 聯發科天璣 9400（Dimensity 9400）Android 旗艦（UFS 4.0 原生 F2FS ＋ LPDDR5X-10667）」** 的端到端落地架構。
 
 ---
 
@@ -79,10 +79,10 @@ typedef struct __attribute__((aligned(4096))) {
 
 ---
 
-## 四、手機端 I/O 避坑紅線（iOS vs Android）
+## 四、天璣 9400 Android 端底層避坑紅線
 
-| 平台 | 嚴禁做法 | 正確做法 |
+| 面向 | 嚴禁做法 | 天璣 9400 正確做法 |
 | :--- | :--- | :--- |
-| **iOS（Apple NVMe）** | 直接 `mmap` 整個 1.5–3 GB `.kv4k` 檔（會迅速撐爆 Jetsam 記憶體上限被系統秒殺） | `open()` 後立刻呼叫 `fcntl(fd, F_NOCACHE, 1)`，搭配 4 執行緒 `pread()` 與固定上限 RAM LRU Cache |
-| **Android（UFS 4.0）** | 呼叫 Linux `io_uring`（App 沙盒被 SELinux / seccomp 封鎖）或一般緩衝讀寫 | 使用 `O_DIRECT` + `posix_memalign(..., 4096, 4096)` + 4–6 執行緒 `pread()`，並將檔案放 App 私有高速目錄 |
-| **雙平台通用** | 單次對 512K 文檔執行 Full Prefill（發熱降頻且耗電） | 採 **Chunked Prefill（2K–4K/批）**，背景 Append-only 寫入 `.kv4k` 與 `.idx`，之後跨會話直接復用 |
+| **檔案落盤路徑** | 放在 `/sdcard/` 或 `/storage/emulated/0/`（走 Android FUSE，直接廢掉 `O_DIRECT` 且隨機讀慢 3–5 倍） | `adb` 壓測一律放 `/data/local/tmp`；App 一律放 `/data/user/0/<pkg>/files/kv_banks/`（直通 UFS 4.0 原生 F2FS），搭配 `O_DIRECT` + `fallocate` + `POSIX_FADV_DONTNEED` |
+| **全大核 CPU 調度** | 讓 I/O 執行緒亂飄搶佔 `Cortex-X925 / X4` 大核快取 | 自動解析 `cpufreq`，用 `sched_setaffinity` 將 4 條 `pread` 執行緒鎖在 **4× Cortex-A720 (`cpu0..3`)**，把 `1×X925 + 3×X4` 100% 留給 KleidiAI `i8mm` / GPU 推論 |
+| **KV 旋轉與索引** | 將 Post-RoPE $K$ 寫死進 `.kv4k`（導致多份記憶包無法拼接） | **Pre-RoPE 儲存 ＋ 推論期即時乘 `p-RoPE`**，並以 ARM64 NEON `SDOT` (`vdotq_s32`) 單趟掃描 64d INT8 `.idx`（1M Context 單層 ~0.10 ms） |

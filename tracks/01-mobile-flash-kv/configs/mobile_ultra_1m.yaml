@@ -1,40 +1,52 @@
-# 手機端 1M Flash KV 規格藍圖（12–16 GB RAM 高階旗艦手機，Android UFS 4.0 / iPhone Pro Max）
-# 定位：架構規格藍圖檔（供預算試算、Phase 1 蒸餾與 Phase 2/3 C++ Runtime 對照）
-profile: mobile_ultra_1m
+# 天璣 9400 (Dimensity 9400) Android 端 1M Flash KV 頂配規格藍圖（16 GB LPDDR5X-10667 + UFS 4.0）
+# 訓練機鎖定：Apple M1 8 GB Mac（100% 原生 MLX 逐層解耦串流自蒸餾，峰值 RAM <= 3.2 GB）
+profile: dimensity9400_1m_4b
 
-target_device:
+host_trainer_mac:
+  device: "Apple M1 8GB (Native MLX)"
+  safe_ram_ceiling_gb: 5.5
+  distill_peak_ram_gb: 3.1
+  external_offload_dir: "/Volumes/Lexar/MacOffload/minicom-llmlab"
+
+target_android:
+  soc: "MediaTek Dimensity 9400 (MT6991)"
+  isa: "armv9.2-a+dotprod+i8mm+fp16"
+  compute_cores: "1x Cortex-X925 (3.62GHz) + 3x Cortex-X4 (3.30GHz)"
+  io_router_cores: "4x Cortex-A720 (2.40GHz, pinned via sched_setaffinity)"
+  gpu: "Arm Immortalis-G925 MC12 (MNN OpenCL / llama.cpp KleidiAI + Vulkan)"
   ram_gb: 16
-  app_ram_ceiling_gb: 4.5
-  storage_type: ufs4_or_apple_nvme
-  randread_4k_iops: 60000
-  sustained_compute_tok_s: 22.0 # ~45.5 ms/token 計算窗口
+  app_ram_ceiling_gb: 5.5
+  storage_type: "UFS 4.0 native F2FS (/data/user/0/<pkg>/files/kv_banks — NEVER /sdcard FUSE)"
+  randread_4k_iops: 70000
+  sustained_compute_tok_s: 28.0 # ~35.7 ms/token 計算窗口
 
 model:
-  base_family: "Qwen3.5-4B / Gemma 4 E4B"
+  base_id_mlx: "mlx-community/Qwen3.5-4B-MLX-4bit"
   params_b: 4.0
-  weight_bits: 4                # 4-bit 量化權重 ~2.3 GB
+  weight_bits: 4                # Q4_K_M / MNN INT4 權重 ~2.35 GB
   total_layers: 32
-  global_attention_layers: 6    # 4:1–5:1 混合注意力，僅 6 層需 Flash KV
+  global_attention_layers: 6
   n_kv_heads: 2
   head_dim: 128
   kv_quant_bits: 4
 
 flash_kv:
-  target_context_tokens: 1048576 # 1M Context
+  kv_storage_mode: "pre_rope_dynamic_prope"
+  target_context_tokens: 1048576 # 1M Context (69,906 頁/層)
   tokens_per_4k_page: 15
   page_size_bytes: 4096
-  summary_dim: 64
+  summary_dim: 64                # .idx 常駐 RAM = 25.6 MB，NEON SDOT 單層掃描 < 0.09 ms
   top_k_pages_per_layer: 32
   pinned_sink_tokens: 32
   local_window_tokens: 1024
-  ram_hot_cache_mb: 256
+  arena_hot_cache_mb: 256
   lookahead_layers: 4
   io_threads: 4
-  bypass_os_cache: true
+  direct_io: true
 
-distillation_phase1:
-  freeze_backbone: true
-  train_context_len: 65536
-  kl_weight: 1.0
-  recall_loss_weight: 0.5
-  lookahead_loss_weight: 0.5
+mlx_distillation_on_m1:
+  streaming_chunk_tokens: 1024
+  train_context_tokens: 8192
+  query_tail_tokens: 64
+  fake_quant_int4_kv: true
+  wo_rank4_compensation: true

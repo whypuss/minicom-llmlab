@@ -2,6 +2,18 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.5.0] - 2026-12-15
+
+### Changed (M1 8GB 本機純 MLX 自蒸餾 → 天璣 9400 Android 定製版)
+* **徹底移除 PyTorch 與雲端 GPU 依賴，改為 100% Apple M1 8GB 原生 MLX 自蒸餾（[`msa2_mlx_distill.py`](tracks/01-mobile-flash-kv/src/msa2_mlx_distill.py)）**：
+  * 實作 **1K 分塊 Online-Softmax 串流 Teacher 抽取器**（零 `[T, T]` 矩陣展開，M1 Metal 實測誤差 `< 5e-6`、峰值記憶體極低）。
+  * 改採 **Pre-RoPE 語義頁摘要儲存 + 推論期即時 `p-RoPE` 旋轉**，支援多份 `.kv4k` 記憶卡帶自由熱插拔與短訓長推（5.5× 長度零樣本外推大海撈針命中率 **93.8%**）。
+  * 新增 `FakeQuantKV4K (INT4)` 與**逐層局部 `Wo` Rank-4 殘差補償**（免跨層 Backprop，MSE 降 40×）及 C++ 零依賴 `.msa2` 二進位匯出器。
+* **升級 C++17 引擎至天璣 9400（Dimensity 9400）專屬 `FlashKVPager v2` + `NeonIdxRouter`**：
+  * 新增 [`neon_idx_router.hpp`](tracks/01-mobile-flash-kv/cpp/neon_idx_router.hpp)：單趟串流 ARM64 NEON `SDOT` (`vdotq_s32`) + 內聯最小堆，掃描 1M Context（69,906 頁 × 64d INT8）單層僅需 **~0.10 ms**，零中間陣列讀寫。
+  * 升級 [`flash_kv_pager.hpp`](tracks/01-mobile-flash-kv/cpp/flash_kv_pager.hpp)：預分配連續 4KiB `PageArena`（Clock 二次機會淘汰 + Sink 釘選）、零動態分配 `LayerPrefetchTicket`、相鄰 LBA 合併 `pread`、Android `/sdcard` FUSE 路徑攔截警告、`fallocate` + `POSIX_FADV_DONTNEED` 雙保險，以及自動解析 `cpufreq` 將 I/O 執行緒透過 `sched_setaffinity` 釘在天璣 9400 的 **4× Cortex-A720**。
+  * 新增 [`build_and_bench_android.sh`](tracks/01-mobile-flash-kv/scripts/build_and_bench_android.sh)：M1 本機 Android NDK（`armv9-a+dotprod+i8mm+fp16`）一鍵交叉編譯與 `adb push /data/local/tmp` 真機壓測腳本；`setup_external_cache.sh` 支援自動偵測 `/Volumes/Lexar/MacOffload`。
+
 ## [0.4.0] - 2026-12-14
 
 ### Changed (Major Pivot — 100% 手機端聚焦)

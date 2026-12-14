@@ -24,6 +24,12 @@ fi
 unset _minicom_is_sourced
 
 EXT_ROOT="${1:-}"
+if [ -z "$EXT_ROOT" ] && [ -d "/Volumes/Lexar" ]; then
+  EXT_ROOT="/Volumes/Lexar/MacOffload"
+  mkdir -p "$EXT_ROOT"
+  echo "[自動偵測] 未指定路徑但發現 /Volumes/Lexar 已掛載，自動路由至：$EXT_ROOT"
+fi
+
 if [ -z "$EXT_ROOT" ] || [ ! -d "$EXT_ROOT" ]; then
   echo "[ERROR] 找不到指定的外接磁碟掛載路徑：'${EXT_ROOT}'"
   if [ -d "/Volumes" ]; then

@@ -1,8 +1,8 @@
 # MiniCom LLM Lab (`minicom-llmlab`)
 
-> **手機端超長上下文小模型實驗室：512K–1M Flash KV（仿 MiniMax MSA2/MFlashKV）＋ 低階硬體端側後訓練腳手架**
+> **Android 天璣 9400 端側 512K–1M Flash KV 引擎 ＋ Apple M1 8GB 本機純 MLX 訓練／交叉編譯實驗室**
 >
-> 100% 聚焦於**智慧型手機端側部署（iOS / Android）**與**低階開發機微調（8 GB Mac / 12 GB GPU）**：結合混合注意力強基座（Qwen3.5 / Gemma 4）、外掛式 MSA2 Lookahead 稀疏頁索引自蒸餾，以及繞過 OS Page Cache 的 C++17 Mobile Flash KV Pager。
+> 100% 鎖定 **「Apple M1 8GB Mac 本地無雲端訓練 → Android 天璣 9400（UFS 4.0 F2FS + ARMv9.2 全大核）部署」**：結合混合注意力強基座（Qwen3.5）、1K 分塊 Online-Softmax 無反向傳播串流自蒸餾（純原生 MLX，峰值 RAM ≤ 2.4 GB），以及零動態分配的 C++17 `FlashKVPager v2` + ARM64 NEON `SDOT` 1M 頁路由器。
 
 ---
 
@@ -56,11 +56,14 @@ minicom-llmlab/
 │   │   ├── RUNBOOK.md                          # Phase 0 -> Phase 3 零歧義手冊與降檔表
 │   │   ├── docs/architecture-blueprint.md      # KVPage4K (4,096 B) 格式、自蒸餾數學與 iOS/Android I/O 紅線
 │   │   ├── configs/                            # 手機 512K (2B) 與 1M (4B) 規格藍圖
-│   │   ├── scripts/mobile_kv_budget_calc.py    # 手機 RAM/Jetsam、.kv4k/.idx、UFS IOPS 隱藏率試算器
-│   │   ├── src/msa2_lookahead_distill.py       # PyTorch 外掛式 MSA2 Lookahead Indexer 自蒸餾原型
-│   │   └── cpp/                                # C++17 跨平台 FlashKVPager 與可編譯壓測工具
-│   │       ├── flash_kv_pager.hpp              # 4KiB 對齊、F_NOCACHE/O_DIRECT、LRU+Sink、多執行緒 pread
-│   │       ├── mobile_flash_bench.cpp          # Phase 0 裸盤 IOPS + Phase 2 模擬解碼壓測
+│   │   ├── scripts/
+│   │   │   ├── mobile_kv_budget_calc.py        # 天璣 9400 RAM、.kv4k/.idx、UFS 4.0 IOPS 隱藏率試算器
+│   │   │   └── build_and_bench_android.sh      # M1 -> Android NDK (ARMv9.2) 一鍵編譯與 adb 壓測
+│   │   ├── src/msa2_mlx_distill.py             # M1 8GB 專用：100% 原生 MLX 串流自蒸餾 + INT4 補償 + .msa2 匯出
+│   │   └── cpp/                                # C++17 FlashKVPager v2 + ARM64 NEON SDOT 1M 路由器
+│   │       ├── flash_kv_pager.hpp              # 零分配 PageArena、O_DIRECT、A720 綁核、/sdcard FUSE 攔截
+│   │       ├── neon_idx_router.hpp             # vdotq_s32 單趟掃描 7 萬頁 (<0.11ms)
+│   │       ├── mobile_flash_bench.cpp          # 三合一基準壓測
 │   │       └── CMakeLists.txt
 │   └── 02-base-model-posttrain/                # 【方向二】手機小模型後訓練與匯出管線
 │       ├── README.md / RUNBOOK.md              # Step 0 -> Step 6 含 Gate 與 OOM 降檔表
@@ -86,8 +89,11 @@ python3 scripts/preflight_check.py
 # 2. 手機端 512K–1M Flash KV 硬體預算試算
 python3 tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py --preset all
 
-# 3. 編譯並實跑 C++17 Mobile Flash KV Pager 壓測
-clang++ -std=c++17 -O2 -pthread tracks/01-mobile-flash-kv/cpp/mobile_flash_bench.cpp -o /tmp/mobile_flash_bench
+# 3. 在 M1 Metal GPU 實跑純 MLX 串流自蒸餾 + 5.5x 長度零樣本外推撈針
+python3 tracks/01-mobile-flash-kv/src/msa2_mlx_distill.py
+
+# 4. 編譯並實跑 C++17 FlashKVPager v2 + NEON SDOT 1M 路由壓測
+clang++ -std=c++17 -O3 -march=armv8.2-a+dotprod -pthread tracks/01-mobile-flash-kv/cpp/mobile_flash_bench.cpp -o /tmp/mobile_flash_bench
 /tmp/mobile_flash_bench --file /tmp/test_kv.kv4k --size-mb 64 --tokens 200
 rm -f /tmp/test_kv.kv4k /tmp/mobile_flash_bench
 ```
