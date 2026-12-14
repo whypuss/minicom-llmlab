@@ -2,7 +2,7 @@
 # 建議：先完成冷啟動 SFT 再跑此階段，並優先使用 0.5B–1.5B 4-bit 基座
 # 產出資料集指令：python3 tracks/02-base-model-posttrain/scripts/prepare_hf_dataset.py --preset gsm8k-grpo --limit 1000 --output ./data/verifiable_rl/train.jsonl
 
-model: "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+model: "mlx-community/Qwen3.5-2B-MLX-4bit"
 train: true
 train_type: "lora"
 train_mode: "grpo"                                # mlx-lm-lora 訓練模式（grpo）

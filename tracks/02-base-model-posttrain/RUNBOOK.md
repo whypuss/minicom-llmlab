@@ -90,8 +90,9 @@ python3 tracks/02-base-model-posttrain/scripts/filter_dataset.py \
 ### 4A. 先跑 20 步煙霧測試（Smoke Test，3 分鐘內確認不爆記憶體）
 ```bash
 mlx_lm.lora \
-  --model mlx-community/Qwen2.5-1.5B-Instruct-4bit \
+  --model mlx-community/Qwen3.5-2B-MLX-4bit \
   --train \
+  --mask-prompt \
   --data ./data/clean_sft \
   --batch-size 1 \
   --grad-accumulation-steps 4 \
@@ -150,13 +151,15 @@ mlx_lm.lora \
 
 ```bash
 python3 tracks/02-base-model-posttrain/scripts/eval_before_after.py \
-  --model mlx-community/Qwen2.5-1.5B-Instruct-4bit \
+  --model mlx-community/Qwen3.5-2B-MLX-4bit \
   --adapter-path ./adapters/m1_qlora_run1 \
   --eval-jsonl ./data/clean_sft/valid.jsonl \
   --num-samples 10 \
+  --blind \
   --output-md ./experiments/latest_eval_compare.md
 ```
 
 * **Gate（通過條件）**：
   1. 人工或高階裁判檢視 `./experiments/latest_eval_compare.md`，確認微調後回覆品質優於基座且無重複亂碼。
   2. 複製 [`../../experiments/TEMPLATE.md`](../../experiments/TEMPLATE.md) 記錄真實 Peak memory、`tok/s` 與 `Val loss`，更新 `experiments/README.md` 並提交文字紀錄（**勿提交 `adapters/` 與 `data/`**）。
+  3. **手機端匯出與上機**：依 [`docs/mobile-export-and-deploy.md`](docs/mobile-export-and-deploy.md) 將融合模型匯出為 GGUF (`Q4_K_M`) 或 MNN 格式並於手機實測；若需 512K–1M 超長硬碟 KV，銜接 [`../01-mobile-flash-kv/RUNBOOK.md`](../01-mobile-flash-kv/RUNBOOK.md)。

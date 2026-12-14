@@ -22,9 +22,9 @@ python3 scripts/preflight_check.py
 
 | 使用者目標 | 立即閱讀並逐條執行 | 參考資料（按需查閱） |
 | :--- | :--- | :--- |
-| **練出「真正能用」的小模型**（微調 / 蒸餾 / 領域問答 / GRPO） | [`tracks/02-base-model-posttrain/RUNBOOK.md`](tracks/02-base-model-posttrain/RUNBOOK.md) | [`docs/datasets-registry.md`](docs/datasets-registry.md) |
-| **從頭預訓練 / 驗證前沿省算力架構**（Muon / AttnRes / KDA / Engram / ANE） | [`tracks/01-from-scratch/RUNBOOK.md`](tracks/01-from-scratch/RUNBOOK.md) | [`tracks/01-from-scratch/docs/architecture-blueprint.md`](tracks/01-from-scratch/docs/architecture-blueprint.md) |
-| **評估某組硬體/參數能不能跑**（算顯存、TBW、耗時） | 直接執行 `python3 tracks/01-from-scratch/scripts/hardware_budget_calc.py --preset all` | [`docs/hardware-audit-and-tiers.md`](docs/hardware-audit-and-tiers.md) |
+| **攻克手機 512K–1M 硬碟 KV**（MSA2 Lookahead 外掛蒸餾 ＋ C++ Flash KV Pager） | [`tracks/01-mobile-flash-kv/RUNBOOK.md`](tracks/01-mobile-flash-kv/RUNBOOK.md) | [`tracks/01-mobile-flash-kv/docs/architecture-blueprint.md`](tracks/01-mobile-flash-kv/docs/architecture-blueprint.md) |
+| **練出手機可用的 2B–4B 專屬小模型**（QLoRA / OPD / GRPO ＋ GGUF/MNN 匯出） | [`tracks/02-base-model-posttrain/RUNBOOK.md`](tracks/02-base-model-posttrain/RUNBOOK.md) | [`tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md`](tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md) |
+| **評估手機端 512K–1M Flash KV 記憶體與 I/O 預算** | 直接執行 `python3 tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py --preset all` | [`tracks/01-mobile-flash-kv/README.md`](tracks/01-mobile-flash-kv/README.md) |
 | **幫本倉庫新增論文、數據集或實驗紀錄** | 閱讀 [`CONTRIBUTING.md`](CONTRIBUTING.md) | [`docs/papers-and-repos-registry.md`](docs/papers-and-repos-registry.md)、[`experiments/TEMPLATE.md`](experiments/TEMPLATE.md) |
 
 ---
@@ -34,6 +34,6 @@ python3 scripts/preflight_check.py
 1. **Apple Silicon（macOS）全程使用原生 MLX**：執行訓練與微調一律選 `mlx` / `mlx-lm-lora` / `mlx-tune`（避免 PyTorch MPS，實測 `bf16` 可慢 2.6×）。
 2. **嚴守記憶體安全上限**：Apple Silicon 活躍工作集控制在實體統一記憶體 **≤ 75%**（8 GB 機型 ≤ 5.5 GB）；一旦觸發 OOM 或 Swap 黃/紅燈，按 Runbook 降檔表縮減 `max_seq_length` 與 `num_layers`。
 3. **保護低階機型 SSD 壽命**：在 Mac 焊死內建 SSD 與單塊消費級 SSD 上，嚴禁執行稠密全參 NVMe Offload；下載大型數據集一律開 `streaming=True`（搭配 `.take(5000)` 或 `prepare_hf_dataset.py`），**切勿在未開串流時用 `split="train[:5000]"`**（仍會先下載整包 Parquet）。
-4. **Tier 0（8 GB Mac）不做 1B+ 從頭預訓練**：若使用者想在 8 GB 機型練出「能用模型」，強制引導至 **方向二（基座 4-bit QLoRA）**；方向一在 Tier 0 僅限 30M–80M 玩具驗證或 50M–110M ANE 實驗。
+4. **手機端 Flash KV 嚴守 OS 快取繞過紅線**：iOS 必須開 `F_NOCACHE`、Android 必須開 `O_DIRECT`（4KiB 對齊），嚴禁直接 `mmap` 整個 1.5–3 GB `.kv4k` 檔或呼叫行動端受限的 `io_uring`；開發機 Tier 0（8 GB Mac）不做從頭預訓練，MSA2 外掛蒸餾請於原型驗證後改用雲端 GPU 擴容。
 5. **方向二進訓練前必過清洗腳本**：所有自建或抽樣 JSONL 必經 `tracks/02-base-model-posttrain/scripts/filter_dataset.py` 去重與防截斷檢查。
 6. **Git 衛生**：權重（`*.safetensors`, `*.gguf`, `*.bin`）與數據集（`*.jsonl`, `data/`）一律留在 `.gitignore` 外，只提交文字知識、設定檔、腳本與 `experiments/` 實驗報告。

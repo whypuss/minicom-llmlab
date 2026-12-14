@@ -120,9 +120,9 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "tier": "TIER_0_APPLE_8GB",
                 "safe_memory_gb": round(ram_gb * 0.70, 1),
                 "recommended_framework": "mlx (native)",
-                "track1_max_params": "30M-80M (MLX toy) or 50M-110M (ANE toy)",
-                "track1_config": "tracks/01-from-scratch/configs/tier0_m1_8gb_toy.yaml",
-                "track2_max_params": "0.5B-3B (4-bit QLoRA, best at 1B-1.5B)",
+                "track1_max_params": "C++ FlashKVPager Phase 0/2 bench + Mobile 512K KV spec (distill on cloud GPU)",
+                "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_flagship_512k.yaml",
+                "track2_max_params": "0.5B-3B (4-bit QLoRA, best at Qwen3.5-2B / Gemma 4 E2B)",
                 "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml",
                 "allow_nvme_engram": False,
             }
@@ -131,8 +131,8 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "tier": "TIER_1B_APPLE_16_48GB",
                 "safe_memory_gb": round(ram_gb * 0.75, 1),
                 "recommended_framework": "mlx (native)",
-                "track1_max_params": "160M (16GB) - 400M (32GB) - 600M (48GB)",
-                "track1_config": "tracks/01-from-scratch/configs/tier0_m1_8gb_toy.yaml (scale d_model/layers up)",
+                "track1_max_params": "C++ FlashKVPager bench + small MSA2 Lookahead distill prototype",
+                "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_flagship_512k.yaml",
                 "track2_max_params": "3B-14B (4-bit QLoRA / GRPO / QAT)",
                 "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml (raise seq/batch)",
                 "allow_nvme_engram": False,
@@ -141,8 +141,8 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
             "tier": "TIER_2_APPLE_64GB_PLUS",
             "safe_memory_gb": round(ram_gb * 0.75, 1),
             "recommended_framework": "mlx (native)",
-            "track1_max_params": "0.8B (64GB) - 1.5B (128GB) + unified-memory Engram",
-            "track1_config": "tracks/01-from-scratch/configs/tier2_mac_64gb_unified.yaml",
+            "track1_max_params": "2B-4B frozen backbone + plug-in MSA2 Lookahead distill (512K-1M spec)",
+            "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_ultra_1m.yaml",
             "track2_max_params": "14B-32B+ (QLoRA / QAT / GRPO / TB5 JACCL)",
             "track2_config": "tracks/02-base-model-posttrain/configs/mlx_m1_8gb_qlora.yaml (scale up)",
             "allow_nvme_engram": False,
@@ -154,8 +154,8 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "tier": "TIER_0_LINUX_LOW_VRAM",
                 "safe_memory_gb": round(vram_gb * 0.85, 1),
                 "recommended_framework": "pytorch_cuda + unsloth/trl (4-bit QLoRA)",
-                "track1_max_params": "50M-300M toy backbone (VRAM < 10GB, do NOT force 1.5B)",
-                "track1_config": "Scale down from tier1_linux_12gb_engram.yaml",
+                "track1_max_params": "MSA2 Lookahead plug-in distill toy (freeze 2B backbone, short context)",
+                "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_flagship_512k.yaml",
                 "track2_max_params": "1.5B-3B (4-bit QLoRA; 7B requires tight seq_len <= 512)",
                 "track2_config": "Use Unsloth / Hugging Face TRL 4-bit QLoRA (batch_size=1, grad_checkpoint=True)",
                 "allow_nvme_engram": False,
@@ -165,8 +165,8 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
                 "tier": "TIER_1A_LINUX_12GB_GPU",
                 "safe_memory_gb": round(vram_gb * 0.90, 1),
                 "recommended_framework": "pytorch_cuda + unsloth/trl (Track 2) or io_uring (Track 1)",
-                "track1_max_params": "150M-1.5B backbone + optional 20B 4KiB NVMe Engram (if RAM>=64GB)",
-                "track1_config": "tracks/01-from-scratch/configs/tier1_linux_12gb_engram.yaml",
+                "track1_max_params": "2B frozen backbone + plug-in MSA2 Lookahead distill (up to 32K ctx)",
+                "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_flagship_512k.yaml",
                 "track2_max_params": "7B-8B (4-bit QLoRA)",
                 "track2_config": "Use Unsloth / Hugging Face TRL 4-bit QLoRA",
                 "allow_nvme_engram": ram_gb >= 48.0,
@@ -175,8 +175,8 @@ def classify_tier(system: str, arch: str, ram_gb: float, vram_gb: Optional[float
             "tier": "TIER_2_LINUX_24GB_PLUS_GPU",
             "safe_memory_gb": round(vram_gb * 0.90, 1),
             "recommended_framework": "pytorch_cuda + trl/vllm",
-            "track1_max_params": "1.5B-3B backbone + Engram / Muon / KDA",
-            "track1_config": "tracks/01-from-scratch/configs/tier1_linux_12gb_engram.yaml (scale up)",
+            "track1_max_params": "2B-4B frozen backbone + 32K-128K MSA2 Lookahead self-distillation",
+            "track1_config": "tracks/01-mobile-flash-kv/configs/mobile_ultra_1m.yaml",
             "track2_max_params": "14B-32B+ (QLoRA / Full SFT / GRPO)",
             "track2_config": "Use Unsloth / Hugging Face TRL",
             "allow_nvme_engram": ram_gb >= 64.0,
@@ -271,8 +271,8 @@ def main() -> None:
         "block_reasons": block_reasons,
         "fix_commands": fix_commands,
         "next_runbooks": {
+            "mobile_flash_kv_track1": "tracks/01-mobile-flash-kv/RUNBOOK.md",
             "usable_model_track2": "tracks/02-base-model-posttrain/RUNBOOK.md",
-            "from_scratch_track1": "tracks/01-from-scratch/RUNBOOK.md",
         },
     }
 
@@ -291,9 +291,9 @@ def main() -> None:
     print(f"安全活躍記憶體上限: {tier_info['safe_memory_gb']} GB")
     print(f"強制推薦框架     : {tier_info['recommended_framework']}")
     print("-" * 72)
-    print(f"方向一上限 (從頭) : {tier_info['track1_max_params']}")
-    print(f"  -> 建議設定檔  : {tier_info['track1_config']}")
-    print(f"方向二上限 (基座) : {tier_info['track2_max_params']}")
+    print(f"方向一 (手機FlashKV): {tier_info['track1_max_params']}")
+    print(f"  -> 建議規格藍圖: {tier_info['track1_config']}")
+    print(f"方向二 (基座後訓練): {tier_info['track2_max_params']}")
     print(f"  -> 建議設定檔  : {tier_info['track2_config']}")
     print("-" * 72)
     print(
@@ -311,8 +311,8 @@ def main() -> None:
         print("  [OK] 空間充足，可直接進入 Runbook！")
     print("-" * 72)
     print("下一步閱讀並逐條執行（二選一）：")
-    print("  • 想練出「真正能用」的小模型 -> tracks/02-base-model-posttrain/RUNBOOK.md")
-    print("  • 想做「從頭訓練／架構實驗」 -> tracks/01-from-scratch/RUNBOOK.md")
+    print("  • 攻克「手機 512K–1M 硬碟 KV」 -> tracks/01-mobile-flash-kv/RUNBOOK.md")
+    print("  • 練出「手機可用 2B–4B 小模型」 -> tracks/02-base-model-posttrain/RUNBOOK.md")
     print("=" * 72)
 
     sys.exit(0 if disk_status == "PASS" else 2)

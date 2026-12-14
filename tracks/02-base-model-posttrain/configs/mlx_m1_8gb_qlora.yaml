@@ -2,9 +2,10 @@
 # 設計原則：總活躍記憶體壓在 <= 5.5 GB，嚴防觸發 macOS Swap 與熱節流
 # 注意：num_layers 與 mlx_m1_8gb_grpo.yaml 保持一致（8 層），確保 Step 5 GRPO 可無縫接續 resume_adapter_file
 
-model: "mlx-community/Qwen2.5-1.5B-Instruct-4bit" # 亦可替換為 1B-3B 4-bit MLX 模型
+model: "mlx-community/Qwen3.5-2B-MLX-4bit"        # 手機端首選混合注意力 2B 基座（多模態替代：Gemma 4 E2B 4-bit）
 train: true
 fine_tune_type: "lora"                            # 官方 mlx-lm 使用 fine_tune_type（lora | dora | full）
+mask_prompt: true                                 # 必開！只對 assistant 回覆算 Loss，避免小模型浪費梯度背題目
 
 # 資料目錄（需包含 train.jsonl / valid.jsonl，先以 scripts/filter_dataset.py 清洗）
 data: "./data/clean_sft"

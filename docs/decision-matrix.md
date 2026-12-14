@@ -35,9 +35,8 @@
 │            ├─ 12 GB GPU PC  → 7B–8B 4-bit QLoRA + Unsloth + OPD / GRPO
 │            └─ 32–128 GB Mac → 7B–32B MLX QLoRA / QAT / GRPO（多機 M5 可加 TB5 JACCL）
 │
-└─▶ 「我想從頭訓模型、驗證前沿省算力論文（Muon / AttnRes / KDA / Engram / Loop / ANE）」
-       └─▶ 走【方向一：tracks/01-from-scratch/】
-             ├─ 8 GB Mac      → 30M–80M MLX GPU 對照實驗（或 50M–110M ANE 玩具），切勿硬訓 1B+
-             ├─ 12 GB GPU PC  → Phase 0 fio 壓測 → 150M A/B → 1.5B 骨幹 + 20B NVMe Engram
-             └─ 64–128 GB Mac → 0.8B–1.5B 純統一記憶體訓練（Engram 免碰 SSD）
+└─▶ 「我要攻克手機 512K–1M 超長上下文硬碟 KV（仿 MiniMax MSA2 / MFlashKV）」
+       └─▶ 走【方向一：tracks/01-mobile-flash-kv/】
+             ├─ 8K–128K 需求 → 先走方向二（Qwen3.5-2B / Gemma 4 E2B + 4-bit KV 純 RAM 免碰硬碟）
+             └─ 512K–1M+ 需求 → Phase 0 手機 UFS 壓測 → Phase 1 外掛 MSA2 Lookahead 蒸餾 → Phase 2/3 C++ FlashKVPager 接入 llama.cpp / MNN
 ```

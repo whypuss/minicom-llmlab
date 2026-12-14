@@ -2,6 +2,19 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.4.0] - 2026-12-14
+
+### Changed (Major Pivot — 100% 手機端聚焦)
+* **方向一徹底重構為 [`tracks/01-mobile-flash-kv/`](tracks/01-mobile-flash-kv/README.md)（取代舊 `01-from-scratch`）**：
+  * 聚焦攻克 **手機 512K–1M 硬碟 KV（仿 MiniMax MSA2 + MFlashKV）**：採用「凍結 2B–4B 混合注意力基座（Qwen3.5 3:1 / Gemma 4 5:1）＋ 外掛 `<1%` MSA2 Lookahead 頁索引器自蒸餾 ＋ 手機端 C++17 Flash KV Pager」三層架構。
+  * 新增 [`tracks/01-mobile-flash-kv/docs/architecture-blueprint.md`](tracks/01-mobile-flash-kv/docs/architecture-blueprint.md)：精準 4,096 B `KVPage4K` 二進位結構體、`.kv4k`/`.idx` 持久化 KV Bank 與 iOS `F_NOCACHE` / Android `O_DIRECT` 避坑紅線。
+  * 新增 [`tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py`](tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py)：手機端 App RAM（Jetsam/LMK 紅線）、`.kv4k`/`.idx` 佔用與 UFS 4.0 I/O 隱藏率第一性原理試算器。
+  * 新增 [`tracks/01-mobile-flash-kv/src/msa2_lookahead_distill.py`](tracks/01-mobile-flash-kv/src/msa2_lookahead_distill.py)：PyTorch 外掛式 MSA2 Sparse KV Indexer + Cross-Layer Lookahead 自蒸餾原型。
+  * 新增 [`tracks/01-mobile-flash-kv/cpp/`](tracks/01-mobile-flash-kv/cpp/)：可編譯實跑的 C++17 `FlashKVPager`（`static_assert(sizeof(KVPage4K) == 4096)`、自動啟用 `F_NOCACHE`/`O_DIRECT`、LRU+Sink、多執行緒 `pread`）與 `mobile_flash_bench.cpp` 壓測工具。
+* **方向二升級為手機端部署閉環**：
+  * 預設基座由 `Qwen2.5-1.5B` 升級為 **`mlx-community/Qwen3.5-2B-MLX-4bit`**，並開啟 `mask_prompt: true` 與 `--blind` 盲測。
+  * 新增 [`tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md`](tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md)：FP16 融合 → GGUF (`Q4_K_M`) / MNN 匯出與手機真機 5 項驗收門檻。
+
 ## [0.3.1] - 2026-12-13
 
 ### Fixed

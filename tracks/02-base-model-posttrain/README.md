@@ -31,6 +31,7 @@
   * [`docs/opd-and-data-pipeline.md`](docs/opd-and-data-pipeline.md) — Anthropic 資料清洗規則 + Meta/GLM OPD 線上蒸餾 + 可驗證 RL（GRPO）管線
   * [`docs/apple-silicon-mlx-guide.md`](docs/apple-silicon-mlx-guide.md) — Apple Silicon 原生 MLX 安裝、避坑、`mlx-lm-lora` / `mlx-tune` 命令模板與 TB5 RDMA 說明
   * [`docs/continual-learning-and-inference.md`](docs/continual-learning-and-inference.md) — Meta TF-IDF 稀疏記憶微調、簡化版 SLEEP 離線鞏固、GLM-5.4 Loop 二階段微調與 TurboQuant 長上下文推論
+  * [`docs/mobile-export-and-deploy.md`](docs/mobile-export-and-deploy.md) — 手機端 FP16 融合 → GGUF (`Q4_K_M`) / MNN 匯出與 iOS/Android 真機驗收指南
   * [`../../docs/datasets-registry.md`](../../docs/datasets-registry.md) — 後訓練常用數據集清單（SmolTalk / SmolTalk2、OpenR1-Math、Mixture-of-Thoughts、UltraFeedback、GSM8K / CodeForces、FineVision）
 * **預設安全設定檔**：
   * [`configs/mlx_m1_8gb_qlora.yaml`](configs/mlx_m1_8gb_qlora.yaml) — 專為 M1 8 GB 調優的 4-bit QLoRA 安全設定

@@ -18,8 +18,8 @@
 3. 在 [`experiments/README.md`](experiments/README.md) 的實驗總表加上一行索引。
 4. 若發現新的最佳安全參數（例如新的 `max_seq_length` 或 `batch_size`），回寫進 `tracks/*/configs/`。
 
-### 3. 升級或切換訓練硬體（例如換到 32 GB/64 GB Mac 或租用雲端 GPU）
-1. 在 [`tracks/01-from-scratch/scripts/hardware_budget_calc.py`](tracks/01-from-scratch/scripts/hardware_budget_calc.py) 的 `PRESETS` 補上新硬體預設。
+### 3. 升級或切換目標硬體（例如新手機晶片 / UFS / 雲端訓練卡）
+1. 在 [`tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py`](tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py) 的 `PRESETS` 補上新手機或裝置預設。
 2. 視需要在對應 Track 的 `configs/` 新增該硬體的 YAML 設定檔。
 
 ---
