@@ -2,6 +2,19 @@
 
 本倉庫採用語義化版本紀錄所有知識庫擴充、論文收錄、腳本升級與實測結論修訂。
 
+## [0.6.0] - 2026-12-16
+
+### Added (M1 8GB → 天璣 9400 端到端訓練與真機部署血淚經驗沉澱)
+* **補齊 [`experiments/`](experiments/README.md) 首批 3 份真實硬體實驗報告**：
+  * [`2026-12-15_track2_tier0-m1-8gb_from-scratch-5m-vs-cas.md`](experiments/2026-12-15_track2_tier0-m1-8gb_from-scratch-5m-vs-cas.md)：57K / 5M 數學從頭訓練 vs. 確定性 CAS（Python vs Java 5,000/5,000 差分模糊測試零誤差），驗證「勿用小神經網路硬扛編譯器」。
+  * [`2026-12-15_track2_tier0-m1-8gb_forgetting-gemma270m-vs-qwen3-1.7b.md`](experiments/2026-12-15_track2_tier0-m1-8gb_forgetting-gemma270m-vs-qwen3-1.7b.md)：`Gemma-3-270M` 800 步重度微調災難性遺忘崩潰 vs. `Qwen3-1.7B` 200 步 `lr=3e-5` 混合語料 100% 保智商對照，並紀錄自寫 ARM64 NEON 常駐 System-Prompt KV Cache 10–47× 實測加速。
+  * [`2026-12-16_track2_tier0-m1-8gb_qwen3-vl-4b-autoresearch-dimensity9400.md`](experiments/2026-12-16_track2_tier0-m1-8gb_qwen3-vl-4b-autoresearch-dimensity9400.md)：`Qwen3-VL-4B-Instruct-4bit` 在 M1 8GB（`mlx-vlm 0.8.4` 訓練峰值 `5.09 GB`）執行 `autoresearch` 盲測原版即 100/100 自動 `REVERT`，以及在天璣 9400 真機透過 `llama.cpp + libmtmd` 跑通 0 硬碟截圖視覺手機代理（16.5–22.5 秒/步）。
+* **Track 2 新增 VLM 後訓練指南與自動化雙軌閘門**：
+  * 新增 [`tracks/02-base-model-posttrain/docs/vlm-posttrain-and-autoresearch.md`](tracks/02-base-model-posttrain/docs/vlm-posttrain-and-autoresearch.md)：系統整理 `mlx-vlm 0.8.4` 訓練指令、ExFAT 避坑紅線、小模型抗遺忘黃金超參，以及用「四層記憶＋自寫 `SKILL.md`＋真人接管示範」取代跨 App 無限補訓的策略。
+  * 新增 [`tracks/02-base-model-posttrain/scripts/autoresearch_gate.py`](tracks/02-base-model-posttrain/scripts/autoresearch_gate.py)：零外部依賴的雙軌防遺忘自動 Keep / Revert 實驗閘門（內建 `--self-test`）。
+  * 擴充 [`tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md`](tracks/02-base-model-posttrain/docs/mobile-export-and-deploy.md)：補上 Android NDK 29 編譯 `llama.cpp + libmtmd`（`armv8.2-a+dotprod+i8mm+fp16`）、512-token Chunked Prefill 必坑、防 vivo LMK OOM 壓降參數（`n_ctx=2048 + n_ubatch=512 + FlashAttn + Q8_0 KV + ForegroundService + WakeLock`）與混合無障礙感知實戰。
+* **升級 [`docs/decision-matrix.md`](docs/decision-matrix.md) 與 [`AGENTS.md`](AGENTS.md)**：新增「何時不該訓練（Don't Train）」決策表，並將防遺忘、開訓前盲測閘門與 Android 512-token / LMK 紅線納入 `AGENTS.md` 九條硬性護欄。
+
 ## [0.5.0] - 2026-12-15
 
 ### Changed (M1 8GB 本機純 MLX 自蒸餾 → 天璣 9400 Android 定製版)

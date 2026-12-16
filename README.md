@@ -71,11 +71,12 @@ minicom-llmlab/
 │       │   ├── opd-and-data-pipeline.md        # 資料清洗、OPD 線上蒸餾與 GRPO
 │       │   ├── apple-silicon-mlx-guide.md      # Apple Silicon 原生 MLX 實戰指南
 │       │   ├── continual-learning-and-inference.md # TF-IDF 稀疏記憶微調、SLEEP 與 TurboQuant
-│       │   └── mobile-export-and-deploy.md     # FP16 融合 -> GGUF (Q4_K_M) / MNN 手機真機部署指南
+│       │   ├── vlm-posttrain-and-autoresearch.md   # M1 8GB mlx-vlm VLM 訓練、防遺忘紅線與 autoresearch 閘門
+│       │   └── mobile-export-and-deploy.md     # FP16 融合 -> GGUF / Android NDK llama.cpp+libmtmd 真機避坑指南
 │       ├── configs/                            # M1 8 GB 安全 Qwen3.5-2B QLoRA 與 GRPO 設定檔
-│       └── scripts/                            # 外接快取、串流抽樣、中英清洗與盲測評測腳本
+│       └── scripts/                            # 外接快取、串流抽樣、清洗、盲測與 autoresearch_gate.py 自動閘門
 └── experiments/
-    ├── README.md / TEMPLATE.md                 # 真機實驗紀錄本與模板
+    ├── README.md / TEMPLATE.md                 # 真機實驗紀錄本與模板（含 5M vs CAS / 防遺忘對照 / Qwen3-VL-4B 真機實測）
 ```
 
 ---
@@ -92,7 +93,10 @@ python3 tracks/01-mobile-flash-kv/scripts/mobile_kv_budget_calc.py --preset all
 # 3. 在 M1 Metal GPU 實跑純 MLX 串流自蒸餾 + 5.5x 長度零樣本外推撈針
 python3 tracks/01-mobile-flash-kv/src/msa2_mlx_distill.py
 
-# 4. 編譯並實跑 C++17 FlashKVPager v2 + NEON SDOT 1M 路由壓測
+# 4. 驗證雙軌防遺忘自動 Keep / Revert 實驗閘門（零下載）
+python3 tracks/02-base-model-posttrain/scripts/autoresearch_gate.py --self-test
+
+# 5. 編譯並實跑 C++17 FlashKVPager v2 + NEON SDOT 1M 路由壓測
 clang++ -std=c++17 -O3 -march=armv8.2-a+dotprod -pthread tracks/01-mobile-flash-kv/cpp/mobile_flash_bench.cpp -o /tmp/mobile_flash_bench
 /tmp/mobile_flash_bench --file /tmp/test_kv.kv4k --size-mb 64 --tokens 200
 rm -f /tmp/test_kv.kv4k /tmp/mobile_flash_bench

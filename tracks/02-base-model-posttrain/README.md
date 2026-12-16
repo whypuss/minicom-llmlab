@@ -31,7 +31,8 @@
   * [`docs/opd-and-data-pipeline.md`](docs/opd-and-data-pipeline.md) — Anthropic 資料清洗規則 + Meta/GLM OPD 線上蒸餾 + 可驗證 RL（GRPO）管線
   * [`docs/apple-silicon-mlx-guide.md`](docs/apple-silicon-mlx-guide.md) — Apple Silicon 原生 MLX 安裝、避坑、`mlx-lm-lora` / `mlx-tune` 命令模板與 TB5 RDMA 說明
   * [`docs/continual-learning-and-inference.md`](docs/continual-learning-and-inference.md) — Meta TF-IDF 稀疏記憶微調、簡化版 SLEEP 離線鞏固、GLM-5.4 Loop 二階段微調與 TurboQuant 長上下文推論
-  * [`docs/mobile-export-and-deploy.md`](docs/mobile-export-and-deploy.md) — 手機端 FP16 融合 → GGUF (`Q4_K_M`) / MNN 匯出與 iOS/Android 真機驗收指南
+  * [`docs/vlm-posttrain-and-autoresearch.md`](docs/vlm-posttrain-and-autoresearch.md) — M1 8 GB `mlx-vlm` 4-bit VLM 訓練、抗遺忘紅線與 `autoresearch` 雙軌 Keep/Revert 閘門實戰
+  * [`docs/mobile-export-and-deploy.md`](docs/mobile-export-and-deploy.md) — 手機端 FP16 融合 → GGUF (`Q4_K_M`) / MNN 匯出與 Android 天璣 9400 `llama.cpp + libmtmd` 真機部署避坑指南
   * [`../../docs/datasets-registry.md`](../../docs/datasets-registry.md) — 後訓練常用數據集清單（SmolTalk / SmolTalk2、OpenR1-Math、Mixture-of-Thoughts、UltraFeedback、GSM8K / CodeForces、FineVision）
 * **預設安全設定檔**：
   * [`configs/mlx_m1_8gb_qlora.yaml`](configs/mlx_m1_8gb_qlora.yaml) — 專為 M1 8 GB 調優的 4-bit QLoRA 安全設定
@@ -39,6 +40,7 @@
 * **開箱即用工具**：
   * [`scripts/setup_external_cache.sh`](scripts/setup_external_cache.sh) — 將 `HF_HOME` / MLX 快取安全導向外接硬碟（解決內建磁碟不足 < 10 GiB 問題）
   * [`scripts/filter_dataset.py`](scripts/filter_dataset.py) — JSONL 訓練資料去重、長度檢查、垃圾/拒答過濾與品質統計腳本
+  * [`scripts/autoresearch_gate.py`](scripts/autoresearch_gate.py) — 雙軌防遺忘自動 Keep / Revert 實驗閘門（Before 盲測 → 限時微調 → After 驗收與自動回退）
 
 ---
 
